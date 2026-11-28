@@ -25,6 +25,14 @@
 
   <div id="toast"></div>
 
+  <!-- 点聊天里的图片看大图（history/image-viewer.js）：窗口大小 / 位置固定，
+       滚轮缩放，按住左键在窗口里拖动查看放大后的不同部位，点背景 / Esc 关闭 -->
+  <div id="img-viewer" class="hidden">
+    <div id="img-viewer-frame">
+      <img id="img-viewer-el" alt="查看原图" />
+    </div>
+  </div>
+
   <div id="input-bar">
     <button id="img-btn" title="发送图片">📷</button>
     <button id="mic-btn" title="语音输入">🎙</button>

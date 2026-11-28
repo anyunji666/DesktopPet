@@ -6,6 +6,7 @@ import { reload } from './messages.js';
 import { confirmDialog } from './confirm-dialog.js';
 import { resendMessage } from './composer.js';
 import { showToast } from './toast.js';
+import { renderThoughts } from '../inner-thought.js';
 
 // 退出编辑态：去掉输入框和按钮行，恢复文字/时间行，清掉进入编辑时设置的气泡最小宽度
 function endEdit(row) {
@@ -143,7 +144,9 @@ function startEdit(row) {
         t.className = 'msg-text';
         line.appendChild(t);
       }
-      t.textContent = shown;
+      // 保存后重绘正文：AI 消息同样把 *内心想法* 折起来（和初次渲染一致），用户消息按原样显示
+      if (row.classList.contains('assistant')) renderThoughts(t, shown);
+      else t.textContent = shown;
       endEdit(row);
     } catch (err) {
       alertError(err);

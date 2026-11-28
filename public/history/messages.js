@@ -2,6 +2,7 @@
 import { characterName, list, emptyEl, view } from './state.js';
 import { lock, pendingText, onPendingChange } from './pending.js';
 import { stopReplay } from './voice-player.js';
+import { renderThoughts } from '../inner-thought.js';
 
 function fmtTs(ts) {
   const d = new Date(ts);
@@ -28,10 +29,13 @@ function buildMsgEl(role, content, ts, imageDataURL, temp, storyTime) {
   }
 
   // === 正文 ===
+  // AI 的 *内心想法* 置灰 + 默认折叠（点一下展开 / 再点收起，逻辑在 public/inner-thought.js）；
+  // 用户自己发的消息不折叠，写了星号也按原样显示
   if (content) {
     const text = document.createElement('div');
     text.className = 'msg-text';
-    text.textContent = content;
+    if (role === 'user') text.textContent = content;
+    else renderThoughts(text, content);
     line.appendChild(text);
   }
 

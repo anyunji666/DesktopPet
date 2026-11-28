@@ -95,11 +95,13 @@ async function toggleReplay(ts) {
   runClips(voice.clips, id);
 }
 
-// 只有 AI 气泡响应；临时气泡（等回复中）、正在编辑的气泡、气泡上的按钮 / 输入框都不触发
+// 只有 AI 气泡响应；临时气泡（等回复中）、正在编辑的气泡、气泡上的按钮 / 输入框、
+// 内心想法灰条（.thought，点它是揭开 / 盖上，见 public/inner-thought.js）、
+// 图片（点它是看大图，见 image-viewer.js）都不触发
 function replayRow(e) {
   const row = e.target.closest('.msg.assistant');
   if (!row || row.classList.contains('sending') || row.classList.contains('editing')) return null;
-  if (e.target.closest('button, textarea, .edit-btns')) return null;
+  if (e.target.closest('button, textarea, .edit-btns, .thought, .msg-img')) return null;
   return row;
 }
 

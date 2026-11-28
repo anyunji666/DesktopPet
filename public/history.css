@@ -19,6 +19,20 @@ h2 { margin: 0 0 12px; font-size: 15px; color: #a02440; }
 /* AI 气泡里的图（图库标签对应的图片）放在文字右边，和用户自己发的图（左图右文）区分开；只调显示顺序，DOM 顺序不变 */
 .msg.assistant .msg-img { order: 2; }
 .msg-text { word-break: break-word; white-space: pre-wrap; }
+/* AI 的 *内心想法*：像 Discord 剧透条那样默认被一条灰条盖住（文字透明、仍占着原位置），
+   点一下揭开成灰色斜体，再点盖回去。点击逻辑在 public/inner-thought.js，用户消息不套这层 */
+.thought {
+  border-radius: 4px;
+  padding: 0 1px;
+  background: rgba(0, 0, 0, 0.13);
+  color: transparent;
+  font-style: italic;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.thought:hover { background: rgba(0, 0, 0, 0.2); }
+.thought.open { background: transparent; color: #9a9a9a; }
+.thought.open:hover { background: rgba(0, 0, 0, 0.05); }
 .msg.user {
   align-self: flex-end;
   background: #e04060;
@@ -364,7 +378,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
 .edit-cancel { background: #f0f0f0; color: #888; }
 .edit-save { background: #e04060; color: #fff; }
 
-/* 图片消息：气泡里直接显示缩略图 */
+/* 图片消息：气泡里直接显示缩略图（只是显示缩小，dataURL 本身是原分辨率，点开看大图见 image-viewer.js） */
 .msg-img {
   display: block;
   max-width: 100%;
@@ -372,7 +386,42 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   object-fit: contain;
   border-radius: 8px;
   margin-bottom: 4px;
+  cursor: zoom-in;
 }
+
+/* 看大图的浮层：不铺底色（聊天界面照原样露着），只有一个大小 / 位置固定的大图窗口。
+   窗口本身不动，滚轮缩放和按住左键拖动都只移动里面那张图（超出部分被窗口裁掉），没有滚动条。 */
+#img-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+}
+#img-viewer.hidden { display: none; }
+#img-viewer-frame {
+  position: absolute;
+  overflow: hidden; /* 放大后的图只露窗口这一块 */
+  border-radius: 6px;
+  background: #000;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  cursor: default; /* 没放大时拖不动，不给"可拖动"的暗示 */
+  user-select: none;
+  touch-action: none;
+}
+/* 放大到超出窗口后才可拖动：这时候才换成抓起的手 */
+#img-viewer-frame.zoomed { cursor: grab; }
+#img-viewer-frame.dragging { cursor: grabbing; }
+/* 图片位置和宽高都由 image-viewer.js 写：left/top 是相对窗口的平移量 */
+#img-viewer-frame img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none; /* 事件统一交给窗口，拖动的按下 / 移动不会落在图片上 */
+  -webkit-user-drag: none; /* 图片自带的原生拖拽会和"按住左键拖动平移"打架 */
+  user-select: none;
+}
+/* 看大图时锁住背后的滚动 */
+body.viewer-open { overflow: hidden; }
 
 /* 输入条的 📷 / 🎙 图标按钮共用同一套样式 */
 #img-btn, #mic-btn {

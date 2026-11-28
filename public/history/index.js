@@ -12,6 +12,7 @@ import './composer.js';
 import './voice-input.js';
 import './message-actions.js';
 import './voice-player.js';
+import './image-viewer.js';
 import './confirm-dialog.js';
 import './header-menu.js';
 

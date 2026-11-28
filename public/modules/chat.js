@@ -6,6 +6,7 @@ import { showBubble, hideBubbleIfText } from './ui.js';
 import { isSynthPending, setSynthIdleHook } from './tts.js';
 import { startRecording, stopRecording } from './mic.js';
 import { phaseHint } from '../day-label.js';
+import { stripInnerThoughts } from '../inner-thought.js';
 
 const chatBox = document.getElementById('chat-box');
 const chatInput = document.getElementById('chat-input');
@@ -51,8 +52,9 @@ setSynthIdleHook(() => hideBubbleIfText(VOICE_WAIT_TEXT));
 
 // 显示 AI 回复气泡（本窗口发的、聊天记录窗口发起的都走这里）：
 // 气泡消失时若是语音还没合成完，就接着弹"等待语音中…"
+// *内心想法* 在气泡上直接摘掉（聊天记录窗口里才是可折叠的灰色显示，见 public/inner-thought.js）
 export function showReplyBubble(text) {
-  showBubble(text, REPLY_BUBBLE_MS, { onHide: showVoiceWaitHint });
+  showBubble(stripInnerThoughts(text), REPLY_BUBBLE_MS, { onHide: showVoiceWaitHint });
 }
 
 // ---------------- 语音输入：点击🎙开始，再点一下停止，识别文字实时写回输入框 ----------------
