@@ -240,10 +240,14 @@ const OUTPUT_RULES_TONE = `## **必须遵守的强制性输出规则**
 //   · 名单之外的所有开口者（其他店员、群演、路人，以及用户扮演的角色）：统一写 COMMON_LABEL（普通角色），整句不朗读
 // 前缀会留在正文里（气泡 / 聊天记录显示时再摘掉），朗读时由 text-clean.js 的 splitSpeechSegments 拆出来、
 // tts/index.js 据此路由到该角色自己的音色。没有前缀的台词解析时仍默认当前主角色（兼容模型漏标）。
-const SPEAKER_RULE = `- **说话者标注：** 每句「对话」前面都必须紧挨着写上说话者的\`角色名：\`。分两种：
-  - <special_roles>名单中的角色：只写名单里的角色名原文，不要写别名，不要加括号、"说道"等其他字。例：Saber：「【平静，带点关切】这个给你，别嫌弃呀」。
+// 例子里用当前扮演的角色名做实例（名单必定含当前主角色），模型照着名单里的真实名字写前缀，比写个可能不在名单里的示例名更稳
+function buildSpeakerRule(exampleName) {
+  const example = exampleName || '角色名';
+  return `- **说话者标注：** 每句「对话」前面都必须紧挨着写上说话者的\`角色名：\`。分两种：
+  - <special_roles>名单中的角色：只写名单里的角色名原文，不要写别名，不要加括号、"说道"等其他字。格式示例：${example}：「【平静，带点关切】这个给你，别嫌弃呀」。
   - 其他店员、群演、路人以及用户所扮演的角色：前面统一写\`${COMMON_LABEL}：\`。即使这个人物有资料设定，只要不属于<special_roles>都写\`${COMMON_LABEL}：\`。
 - 一句「对话」只能是一个角色说的，不要把两个角色的话写进同一个「」里。`;
+}
 
 // ---------- 网聊模式（和角色聊天，不编故事）专用的提示词段落 ----------
 // 网聊模式和故事模式的差别见 chat-mode.js。这里是网聊模式独有的输出规则（分有 / 无语气指令两版，
@@ -464,9 +468,9 @@ function buildPromptText(characterName, history, text) {
   if (imageLibraryBlock) parts.push(imageLibraryBlock);
   // 多角色语音名单 <special_roles>：全部有专属设定的角色（含当前主角色），带别名（只有增删角色 / 改别名才会变，
   // 是固定前缀里最不容易变的块之一）。名单只用来让模型标注说话者时对照角色名，不代表这些角色一定出现在当前故事里。
-  // 至少有一个角色配置了语音才发，同时输出规则里会追加 SPEAKER_RULE（见下面 footerParts）；
+  // 至少有一个角色配置了语音才发，同时输出规则里会追加 buildSpeakerRule（见下面 footerParts）；
   // 朗读时据此把台词路由到各自的音色，没配置语音的角色台词整句跳过
-  // 网聊模式只扮演当前这一个角色，不需要多角色说话者标注（不发 <special_roles>，也不追加 SPEAKER_RULE）；没有前缀的台词朗读时默认就是当前角色
+  // 网聊模式只扮演当前这一个角色，不需要多角色说话者标注（不发 <special_roles>，也不追加 buildSpeakerRule）；没有前缀的台词朗读时默认就是当前角色
   const speakerMode = !chat && anyVoiceConfigured(); // 一个角色都没配语音就不用标注说话者
   const specialRoles = speakerMode ? getSpecialRoles() : [];
   if (specialRoles.length) {
@@ -519,7 +523,7 @@ function buildPromptText(characterName, history, text) {
   // 多角色语音：至少有一个角色配置了语音时再追加"说话者标注"规则，末尾仍是摘要模块
   const tone = toneEnabled(characterName);
   const footerParts = [chat ? (tone ? OUTPUT_RULES_CHAT_TONE : OUTPUT_RULES_CHAT_PLAIN) : (tone ? OUTPUT_RULES_TONE : OUTPUT_RULES_PLAIN)];
-  if (speakerMode) footerParts.push(SPEAKER_RULE);
+  if (speakerMode) footerParts.push(buildSpeakerRule(characterName));
   if (!chat) footerParts.push(SUMMARY_FOOTER); // 网聊模式不要求每轮摘要块
   parts.push(footerParts.join('\n'));
 

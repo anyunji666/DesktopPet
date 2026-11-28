@@ -130,7 +130,7 @@ function persistVoice(characterName, msgTs, clips) {
 // reply：带逐句语气的正文原文（每个「」开头的【语气】由 splitSpeechSegments 拆成各段自己的 tone，每段请求带自己那一条；
 //   气泡 / 聊天记录用的是摘掉语气后的正文，见 chat-turn.js）
 // msgTs：这条 AI 消息在聊天记录里的 ts，合成好的语音按它缓存；缺省（null）只播放、不缓存
-// 多角色语音：回复里其他角色的台词由模型用 `角色名：「对话」` 标注（提示词见 llm.js 的 SPEAKER_RULE），
+// 多角色语音：回复里其他角色的台词由模型用 `角色名：「对话」` 标注（提示词见 llm.js 的 buildSpeakerRule），
 //   splitSpeechSegments 按全部角色名把每段的 speaker 拆出来，这里再按 speaker 取各角色自己的
 //   TTS 配置分段合成——同一回合的语音可以来自不同服务商/音色，播放/缓存流程不变。
 //   没标注的段落默认当前角色；说话者没配置语音（off）的段落整段不读（用别人的音色读更违和，
