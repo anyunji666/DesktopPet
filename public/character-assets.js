@@ -49,7 +49,7 @@
   let view = null; // 'initial' | 'story'，第一次加载完成后才有值
   // 故事资产结算已经建立（不是页面临时草稿）：故事进行中初始资产锁定，清空聊天记录后才能改
   const initialLocked = () => view === 'initial' && !!docs.story && !docs.story._draft;
-  let data = null; // 当前视图正在编辑的那份：{ currency, character: party, user: party, userKnown, ... }，null = 还没加载成功（此时不允许保存）
+  let data = null; // 当前视图正在编辑的那份：{ currency, character: party, user: party, ... }，null = 还没加载成功（此时不允许保存）
   let activeTab = 'character';
   let newerNow = null; // 主进程通知过来的最新故事日期（页面有未保存修改时暂存，只用来提示）
   const cur = () => (data && data.currency) || '元';
@@ -438,24 +438,6 @@
     root.appendChild(dash);
 
     for (const sec of SECTIONS) renderSection(root, party, sec);
-
-    // 角色那一页：角色知不知道用户有多少钱（放在最底部，随身携带物下面）
-    if (activeTab === 'character') {
-      const lab = document.createElement('label');
-      lab.style.cssText = 'margin-top:12px;font-size:13px;color:#555;cursor:pointer';
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = !!data.userKnown;
-      box.addEventListener('change', () => {
-        data.userKnown = box.checked;
-        markDirty();
-      });
-      lab.append(box, '角色清楚我的财产状况');
-      const t = document.createElement('p');
-      t.className = 'tip';
-      t.textContent = '不勾选时，AI 会被告知角色只能从衣着、住处、花钱方式去推测你有多少钱。';
-      root.append(lab, t);
-    }
     updateDash();
     // 初始资产锁定：下面的输入框、按钮、货币单位全部置灰，保存按钮也不可用（角色 / 用户标签和视图切换不受影响）
     const locked = initialLocked();

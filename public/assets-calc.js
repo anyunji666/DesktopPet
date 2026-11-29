@@ -176,7 +176,7 @@
     };
   }
 
-  // 整份文件：{ currency, storyStart, asOf, character: party, user: party, userKnown }
+  // 整份文件：{ currency, storyStart, asOf, character: party, user: party }
   //   storyStart：故事开始日期（用户可改；留空时第一次读到故事时间会自动填上），也是首次推算的起点
   //   asOf：存档里的数字是截至哪一天的（保存时记成当时的故事时间），推算从这一天往后算
   function sanitizeAssets(data) {
@@ -187,8 +187,6 @@
       asOf: validDate(src.asOf),
       character: sanitizeParty(src.character),
       user: sanitizeParty(src.user),
-      // 角色是否清楚用户的财产状况（影响提示词里对「角色知不知道」的说明）
-      userKnown: !!src.userKnown,
     };
   }
 

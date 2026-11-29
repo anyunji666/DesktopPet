@@ -252,17 +252,17 @@ function buildFinancialBlock(characterName, history) {
   const hasUser = !calc.isPartyEmpty(data.user);
   if (!hasChar && !hasUser) return '';
 
-  const guide = '角色的财产状况。角色消费要根据“直接可用账户资金”来，会被物品价格、债务影响';
+  // 这条说明是角色花钱的依据，跟着 character_finance 一起走
+  const guide = '你所扮演角色的财产状况。角色消费要根据“直接可用账户资金”来，会被物品价格、债务影响';
 
   const parts = [];
-  if (hasChar) parts.push(`<character_finance character="${characterName}">\n${describeParty(data.character, cur)}\n</character_finance>`);
+  if (hasChar) parts.push(`<character_finance character="${characterName}">\n<!-- ${guide} -->\n${describeParty(data.character, cur)}\n</character_finance>`);
   if (hasUser) {
-    const known = data.userKnown
-      ? `"${characterName}"清楚用户扮演的角色的财产状况。`
-      : `"${characterName}"并不清楚用户扮演的角色的真实财力，只能从衣着、住处、出手大方与否等表现去推测。`;
-    parts.push(`<user_finance>\n<!-- 用户所扮演的角色的财产。${known} -->\n${describeParty(data.user, cur)}\n</user_finance>`);
+    // 用户角色的钱只用来让模型设计场景时贴合用户资产背景，并明确禁止替用户角色花钱；
+    // 不再说明"角色知不知道"（恒定一句，不随存档变），需要时用附加要求补
+    parts.push(`<user_finance>\n<!-- 用户所扮演的角色的财产，仅用于你设计围绕用户的场景事件时的参考，需贴合用户资产背景；不要替用户角色决定开销 -->\n${describeParty(data.user, cur)}\n</user_finance>`);
   }
-  return `<financial_status>\n<!-- ${guide} -->\n${parts.join('\n\n')}\n</financial_status>`;
+  return `<financial_status>\n${parts.join('\n\n')}\n</financial_status>`;
 }
 
 module.exports = { loadAssetSet, saveInitialAssets, saveStoryAssets, deleteStoryAssets, exportStoryAssets, restoreStoryAssets, buildFinancialBlock, currentStoryDate };
