@@ -3,7 +3,7 @@
 //   userData/outfits/<角色名>/outfits.json   { activeId, items: [{ id, name, text, image }] }
 //   userData/outfits/<角色名>/images/<文件>   服饰图片（png / jpeg / webp），json 里只记文件名
 // 服饰属于角色设定，不是故事进度：清空聊天记录、导入聊天记录都不影响它。
-// 发给 LLM 的只有「当前穿着」那套的描述文字，图片本身不发（省 token，图片只用来预览和识别）。
+// 发给 LLM 的是「当前穿着」那套的描述文字，外加其它未选中套的名称清单；图片本身不发（省 token，图片只用来预览和识别）。
 // 依赖方向：llm.js -> 本文件；本文件不能 require llm.js / llm-client.js（识别调用在 outfit-recognize.js）。
 const fs = require('fs');
 const path = require('path');
@@ -204,7 +204,13 @@ function buildOutfitBlock(characterName) {
   }
   const cur = doc.items.find((it) => it.id === doc.activeId);
   if (!cur || !cur.text.trim()) return '';
-  const lines = [`<character_outfit character="${characterName}">`, '<!-- 角色当前的穿搭。描写角色外貌，设计角色动作时以此为准，除非剧情中发生了换装 -->', cur.text.trim(), '</character_outfit>'];
+  const lines = [`<character_outfit character="${characterName}">`, '<!-- 角色当前的穿搭。描写角色外貌，设计角色动作时以此为准，除非剧情中发生了换装 -->', cur.text.trim()];
+  // 衣橱：除当前穿着外的其它套，只列名称（不发描述，省 token），排除没名字的
+  const others = doc.items.filter((it) => it.id !== cur.id && it.name.trim());
+  if (others.length) {
+    lines.push('', '衣橱里的其它套装：', ...others.map((it) => `- ${it.name.trim()}`));
+  }
+  lines.push('</character_outfit>');
   return lines.join('\n');
 }
 

@@ -478,7 +478,7 @@ function buildPromptText(characterName, history, text) {
     const lines = specialRoles.map((c) => (c.aliases.length ? `角色名：${c.name} ；别名：${c.aliases.join('、')}` : `角色名：${c.name} ；`));
     parts.push(`<special_roles>\n<!-- 有专属设定的角色名单。名单只用来对照角色名，不代表这些角色一定出现在当前故事里。 -->\n${lines.join('\n')}\n</special_roles>`);
   }
-  // 角色当前穿搭（角色服饰配置里设为"穿着中"的那套的描述），没选就不发这一段；切换服饰那一轮前缀缓存失效一次
+  // 角色当前穿搭（角色服饰配置里设为"穿着中"的那套的描述）+ 块尾「衣橱里的其它套装」名称清单，没选就不发这一段；切换服饰那一轮前缀缓存失效一次
   const outfitBlock = chat ? '' : buildOutfitBlock(characterName); // 网聊模式不发服饰配置
   if (outfitBlock) parts.push(outfitBlock);
   // 财产状况：角色和用户两方的资产 / 负债 / 收支（角色资产配置里填的），都没填就不发这一段
