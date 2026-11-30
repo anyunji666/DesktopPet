@@ -204,7 +204,11 @@ function buildOutfitBlock(characterName) {
   }
   const cur = doc.items.find((it) => it.id === doc.activeId);
   if (!cur || !cur.text.trim()) return '';
-  const lines = [`<character_outfit character="${characterName}">`, '<!-- 角色当前的穿搭。描写角色外貌，设计角色动作时以此为准，除非剧情中发生了换装 -->', cur.text.trim()];
+  const lines = [
+    `<character_outfit character="${characterName}">`,
+    `<!-- ${characterName}当前穿搭。描写角色外貌，设计角色动作时以此为准 -->`,
+    cur.text.trim(),
+  ];
   // 衣橱：除当前穿着外的其它套，只列名称（不发描述，省 token），排除没名字的
   const others = doc.items.filter((it) => it.id !== cur.id && it.name.trim());
   if (others.length) {

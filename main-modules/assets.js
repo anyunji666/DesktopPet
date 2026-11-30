@@ -228,15 +228,15 @@ function describeParty(party, cur) {
     lines.push('除还债外的其它月度支出：');
     for (const e of party.expenses) lines.push(`  - ${noParen(e.name) || '未命名'}：每月 ${m(e.monthly)}`);
   }
-  // 随身携带物：名称：数量单位；注：备注；数量没填（0）就不写数量，备注里的括号换成空格（提示词里括号是场外说明）
+  // 随身携带物：名称：数量单位 —— 备注；数量没填（0）就不写数量，备注里的括号换成空格（提示词里括号是场外说明）
   if (party.belongings.length) {
     lines.push('随身携带物：');
     for (const b of party.belongings) {
       const qty = b.quantity > 0 ? `${fmt(b.quantity)}${noParen(b.unit)}` : ''; // 没填数量就连单位也不写
       const noteText = noParen(b.note);
-      const note = noteText ? `注：${noteText}` : ''; // 备注加「注：」前缀，和数量区分开；备注为空就不写
-      // 名称后：有数量写「：数量单位」，有备注写「；注：备注」，所以没数量时是「名称；注：备注」
-      lines.push(`  - ${noParen(b.name) || '未命名物品'}${qty ? '：' + qty : ''}${note ? '；' + note : ''}`);
+      const note = noteText ? ` —— ${noteText}` : ''; // 备注用破折号接在后面，当补充说明，不和数量抢同一层级；备注为空就不写
+      // 名称后：有数量写「：数量单位」，有备注再补「 —— 备注」，所以没数量时是「名称 —— 备注」
+      lines.push(`  - ${noParen(b.name) || '未命名物品'}${qty ? '：' + qty : ''}${note}`);
     }
   }
   return lines.join('\n');
@@ -253,7 +253,7 @@ function buildFinancialBlock(characterName, history) {
   if (!hasChar && !hasUser) return '';
 
   // 这条说明是角色花钱的依据，跟着 character_finance 一起走
-  const guide = '你所扮演角色的财产状况。角色消费要根据“直接可用账户资金”来，会被物品价格、债务影响';
+  const guide = '你所扮演角色的财产状况。角色的行为消费要根据“直接可用账户资金”来';
 
   const parts = [];
   if (hasChar) parts.push(`<character_finance character="${characterName}">\n<!-- ${guide} -->\n${describeParty(data.character, cur)}\n</character_finance>`);
