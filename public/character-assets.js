@@ -307,7 +307,7 @@
     const g1 = div('grid');
     g1.style.gridTemplateColumns = '1fr';
     g1.style.marginTop = '10px'; // 备注和上一行拉开一点距离
-    g1.append(field(row, 'note', { label: '备注', placeholder: '如：口红用来补妆', max: C.MAX_NOTE, multiline: true, rows: 3 }).wrap);
+    g1.append(field(row, 'note', { label: '备注', placeholder: '如：口红用来补妆', max: C.MAX_NOTE, multiline: true, rows: 2 }).wrap);
     card.append(head, g1);
     return card;
   }
