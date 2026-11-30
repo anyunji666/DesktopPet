@@ -70,40 +70,31 @@ function buildMenu() {
       click: () => A.openSettingsWindow(),
     },
     {
-      // 一级：角色列表；点某个角色 -> 弹出该角色的"角色与音色设置"窗口
+      // 直接打开「当前桌宠角色」的"角色与音色设置"窗口，一级就点得中，标签里带上角色名
       //（角色设定：世界背景 / 角色资料 / 别名 / 你的资料；音色设置：先选服务商，再配音色）
-      label: '📝 角色与音色设置',
-      submenu: state.characters.map((c) => ({ label: c.name, click: () => A.openCharacterVoiceWindow(c.name) })),
+      // 名字取自前面算好的 current（= state.characters[state.currentIndex]）：切角色后 rebuildMenu 会重新求值，标签自动跟着变
+      label: `📝 角色与音色设置 - ${current.name}`,
+      click: () => A.openCharacterVoiceWindow(current.name),
     },
     {
-      // 一级：角色列表；点某个角色 -> 弹出该角色的"角色服饰配置"窗口（服饰图片 + 描述，当前穿着的那套会写进 LLM 提示词）
-      label: '👗 角色服饰配置',
-      submenu: state.characters.map((c) => ({ label: c.name, click: () => A.openOutfitsWindow(c.name) })),
+      // 同上，直接打开当前角色的"角色服饰配置"窗口（服饰图片 + 描述，当前穿着的那套会写进 LLM 提示词）
+      label: `👗 角色服饰配置 - ${current.name}`,
+      click: () => A.openOutfitsWindow(current.name),
     },
     {
-      // 一级：角色列表；点某个角色 -> 弹出该角色的"角色资产配置"窗口（角色和用户两方的资产 / 负债 / 收支）
+      // 同上，直接打开当前角色的"角色资产配置"窗口（角色和用户两方的资产 / 负债 / 收支）
       // 资产设定会写进 LLM 提示词，影响角色的底气和行动
-      label: '🧰 角色资产配置',
-      submenu: state.characters.map((c) => ({ label: c.name, click: () => A.openAssetsWindow(c.name) })),
+      label: `🧰 角色资产配置 - ${current.name}`,
+      click: () => A.openAssetsWindow(current.name),
     },
     { type: 'separator' },
     // === 声音开关 ===
-    // 父菜单按当前状态后缀 ✅，两个子选项用 ✓ 前缀标出当前选择；声音 / 喝水提醒 / 开机自启动各自独立一格
+    // 声音 / 喝水提醒 / 开机自启动都是"单击切换 + 标签后缀 ✅"（和"桌面模式"一致），不再挂二级菜单
     {
       // 声音开关（舞蹈音乐 + 角色语音一起静音/恢复）。实际开关在渲染进程，这里发 setMute 让它应用，
-      // 它应用完再通过 mute-changed 上报回来更新 state.muted（菜单据此显示勾选）
+      // 它应用完再通过 mute-changed 上报回来更新 state.muted 并重建菜单（✅ 据此显示）
       label: '🔊 声音' + (!state.muted ? '  ✅' : ''),
-      submenu: [
-        {
-          label: (!state.muted ? '✓ ' : '') + '开启声音',
-          click: () => send('menu-action', { type: 'setMute', muted: false }),
-        },
-        { type: 'separator' },
-        {
-          label: (state.muted ? '✓ ' : '') + '关闭声音',
-          click: () => send('menu-action', { type: 'setMute', muted: true }),
-        },
-      ],
+      click: () => send('menu-action', { type: 'setMute', muted: !state.muted }),
     },
     { type: 'separator' },
     // === 喝水提醒 ===
@@ -111,17 +102,7 @@ function buildMenu() {
       // 喝水提醒读 Character/<角色>/Time report/ 下的语音（没有该目录的角色不提醒），
       // 只在有语音的时间点提醒（不是每个整点都有）；开关状态记在 config.json，重启后保持
       label: '💧 喝水提醒' + (A.drinkReminderOn() ? '  ✅' : ''),
-      submenu: [
-        {
-          label: (A.drinkReminderOn() ? '✓ ' : '') + '开启喝水提醒',
-          click: () => A.setDrinkReminderEnabled(true),
-        },
-        { type: 'separator' },
-        {
-          label: (!A.drinkReminderOn() ? '✓ ' : '') + '关闭喝水提醒',
-          click: () => A.setDrinkReminderEnabled(false),
-        },
-      ],
+      click: () => A.setDrinkReminderEnabled(!A.drinkReminderOn()),
     },
     // === 开机自启动（仅 Windows） ===
     // 开机自启动依赖 setLoginItemSettings 的 path/args 参数精确指定启动方式，该参数仅 Windows 支持，
@@ -130,18 +111,9 @@ function buildMenu() {
       ? [
           { type: 'separator' },
           {
+            // 单击切换：未开启 -> 用「启动宠物.vbs」注册（带 autostart 参数，开机时先等几秒再启动），已开启 -> 关闭
             label: '🚀 开机自启动' + (A.getAutoLaunchMode() !== 'off' ? '  ✅' : ''),
-            submenu: [
-              {
-                label: (A.getAutoLaunchMode() === 'pet' ? '✓ ' : '') + '开启程序自启动',
-                click: () => A.applyAutoLaunchMode('pet'),
-              },
-              { type: 'separator' },
-              {
-                label: (A.getAutoLaunchMode() === 'off' ? '✓ ' : '') + '关闭程序自启动',
-                click: () => A.applyAutoLaunchMode('off'),
-              },
-            ],
+            click: () => A.applyAutoLaunchMode(A.getAutoLaunchMode() === 'off' ? 'pet' : 'off'),
           },
         ]
       : []),

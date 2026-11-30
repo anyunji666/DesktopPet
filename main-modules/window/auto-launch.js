@@ -2,8 +2,8 @@
 // 坑点：开发模式下（没打包成 exe，靠 electron . 跑）如果直接 setLoginItemSettings({ openAtLogin: true })
 // 不指定 path/args，Windows 实际注册的是 node_modules\electron\dist\electron.exe 本身、且不带任何参数，
 // 开机后 Electron 找不到要加载的项目，只会弹出它自带的默认欢迎页（而不是宠物）。
-// 这里改成用子菜单（跟"切换角色"一样悬停即可选）让用户明确选择走哪个入口文件，并显式传入 path + args，
-// 从根源上避免这个问题。path 用 System32 下的绝对路径，避免极少数环境 PATH 异常导致注册的命令找不到程序。
+// 这里注册时显式传入 path + args 来避免这个问题（菜单里是单击切换的开关，不再挂二级菜单让用户选入口）。
+// path 用 System32 下的绝对路径，避免极少数环境 PATH 异常导致注册的命令找不到程序。
 const { app } = require('electron');
 const path = require('path');
 const { ROOT } = require('./root');
@@ -54,7 +54,7 @@ function applyAutoLaunchMode(mode) {
   } else if (AUTOLAUNCH_CONFIGS[mode]) {
     app.setLoginItemSettings({ openAtLogin: true, ...AUTOLAUNCH_CONFIGS[mode]() });
   }
-  rebuildMenu(); // 重建菜单，让 ✓ 标记跟着切换到刚选的这一项
+  rebuildMenu(); // 重建菜单，让标签后缀的 ✅ 跟着切换（开着就显示）
 }
 
 module.exports = { getAutoLaunchMode, migrateAutoLaunch, applyAutoLaunchMode };
