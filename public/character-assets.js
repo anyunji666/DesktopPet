@@ -499,7 +499,7 @@
       storyBoxes[2].value = m ? String(+m[3]) : '';
     }
     const now = data && C.dateCN(data.now);
-    let text = `已读取到的 当前故事时间：${now || ''}`; // 没读到就留空
+    let text = `已读取到的当前故事时间：${now || ''}`; // 没读到就留空
     // 页面上有没保存的修改时，故事时间推进了：不覆盖正在填的内容，只提示；保存后数字会更新到最新
     if (newerNow !== null && newerNow !== ((data && data.now) || '')) {
       text += newerNow ? `故事时间已推进到 ${C.dateCN(newerNow)}，保存后下面的数字会更新到这一天。` : '故事时间已经变了，保存后下面的数字会按最新的故事时间重新推算。';
