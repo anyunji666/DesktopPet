@@ -1,9 +1,10 @@
 // ---------- 各页面窗口：API 与全局设置 / 角色与音色 / 角色服饰 / 角色资产 / 聊天记录 / 关于 / LLM 调用记录 ----------
 // 全部是独立普通窗口（跟"开发者工具"一样 detach）。这里只管"怎么开、开了之后怎么原地换角色、关掉前的未保存确认"，
 // 页面内容与落盘逻辑都不在这个文件里。
-const { BrowserWindow, shell, ipcMain } = require('electron');
+const { BrowserWindow, shell, ipcMain, screen } = require('electron');
 const { state } = require('../state');
 const { loadConfig, updateConfig } = require('../config');
+const { isCenterVisible } = require('../win-limit');
 const { attachDragGuard } = require('../drag-guard');
 const { securePrefs } = require('./secure-prefs');
 const { send } = require('./main-window');
@@ -72,6 +73,52 @@ function withRenderPause(createFn, { resumeOn = 'load', signalChannel } = {}) {
     win.once('closed', resume);
   }
   return win;
+}
+
+// ---------- 子窗口尺寸记忆（聊天记录 / 角色服饰 / 角色资产共用） ----------
+// 这三个窗口的默认 / 最小尺寸一致；尺寸和位置各自存进 config.json 的独立字段，
+// 关掉再开（含跨次启动）就按上次拖拽 / 缩放后的大小出现在上次的位置，跟主窗口一致。
+const SIDE_WIN_DEFAULT = { width: 560, height: 760 };
+const SIDE_WIN_MIN = { width: 500, height: 560 };
+
+// 读上次保存的 bounds；位置只在"中心区域仍落在某块屏幕工作区上"时才沿用：
+// 拔掉外接屏、改了分辨率之后不会把窗口开到看不见的地方，这时交给系统按默认位置摆放
+function savedWinBounds(configKey) {
+  const saved = loadConfig()[configKey];
+  if (!saved || typeof saved !== 'object') return null;
+  const out = {
+    width: Math.max(SIDE_WIN_MIN.width, Math.round(Number(saved.width) || SIDE_WIN_DEFAULT.width)),
+    height: Math.max(SIDE_WIN_MIN.height, Math.round(Number(saved.height) || SIDE_WIN_DEFAULT.height)),
+  };
+  if (Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
+    const probe = { x: Math.round(saved.x), y: Math.round(saved.y), width: out.width, height: out.height };
+    const areas = screen.getAllDisplays().map((d) => d.workArea);
+    if (isCenterVisible(probe, areas)) {
+      out.x = probe.x;
+      out.y = probe.y;
+    }
+  }
+  return out;
+}
+
+// 拖动 / 缩放后记住新的位置和大小（防抖：拖动时 moved/resized 触发很密集，不必每一帧都写 config.json）；
+// 关窗口时再补一次，保证最后一次调整不会丢
+function attachBoundsPersistence(win, configKey) {
+  const saveBounds = () => {
+    if (!win || win.isDestroyed()) return;
+    updateConfig({ [configKey]: win.getBounds() });
+  };
+  let saveTimer = null;
+  const queueSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveBounds, 250);
+  };
+  win.on('moved', queueSave);
+  win.on('resized', queueSave);
+  win.on('close', () => {
+    clearTimeout(saveTimer);
+    saveBounds();
+  });
 }
 
 // ---------- API 与全局设置窗口 ----------
@@ -191,12 +238,15 @@ function openOutfitsWindow(characterName) {
     return;
   }
   state.outfitsWinCharacter = characterName;
+  const saved = savedWinBounds('outfitsWinBounds');
   withRenderPause(() => {
     state.outfitsWin = new BrowserWindow({
-      width: 560,
-      height: 760,
-      minWidth: 500,
-      minHeight: 560,
+      width: saved ? saved.width : SIDE_WIN_DEFAULT.width,
+      height: saved ? saved.height : SIDE_WIN_DEFAULT.height,
+      x: saved && Number.isFinite(saved.x) ? saved.x : undefined,
+      y: saved && Number.isFinite(saved.y) ? saved.y : undefined,
+      minWidth: SIDE_WIN_MIN.width,
+      minHeight: SIDE_WIN_MIN.height,
       title: '角色服饰配置 - ' + characterName,
       webPreferences: securePrefs(),
     });
@@ -204,6 +254,7 @@ function openOutfitsWindow(characterName) {
     state.outfitsWin.webContents.setBackgroundThrottling(false);
     state.outfitsWin.setMenu(null);
     const created = state.outfitsWin;
+    attachBoundsPersistence(created, 'outfitsWinBounds');
     // 有未保存修改时页面会拦住关闭（beforeunload），这里只把窗口提到前面让页面自己的确认浮层被看到
     created.webContents.on('will-prevent-unload', () => {
       if (created.isDestroyed()) return;
@@ -242,12 +293,15 @@ function openAssetsWindow(characterName) {
     return;
   }
   state.assetsWinCharacter = characterName;
+  const saved = savedWinBounds('assetsWinBounds');
   withRenderPause(() => {
     state.assetsWin = new BrowserWindow({
-      width: 560,
-      height: 760,
-      minWidth: 500,
-      minHeight: 560,
+      width: saved ? saved.width : SIDE_WIN_DEFAULT.width,
+      height: saved ? saved.height : SIDE_WIN_DEFAULT.height,
+      x: saved && Number.isFinite(saved.x) ? saved.x : undefined,
+      y: saved && Number.isFinite(saved.y) ? saved.y : undefined,
+      minWidth: SIDE_WIN_MIN.width,
+      minHeight: SIDE_WIN_MIN.height,
       title: '角色资产配置 - ' + characterName,
       webPreferences: securePrefs(),
     });
@@ -255,6 +309,7 @@ function openAssetsWindow(characterName) {
     state.assetsWin.webContents.setBackgroundThrottling(false);
     state.assetsWin.setMenu(null);
     const created = state.assetsWin;
+    attachBoundsPersistence(created, 'assetsWinBounds');
     // 有未保存修改时页面会拦住关闭（beforeunload），这里只把窗口提到前面让页面自己的确认浮层被看到
     created.webContents.on('will-prevent-unload', () => {
       if (created.isDestroyed()) return;
@@ -285,12 +340,15 @@ function retargetHistoryWindow(characterName) {
 function openHistoryWindow(characterName) {
   if (state.historyWin && !state.historyWin.isDestroyed()) state.historyWin.close();
   state.historyWinCharacter = characterName;
+  const saved = savedWinBounds('historyWinBounds');
   withRenderPause(() => {
     state.historyWin = new BrowserWindow({
-      width: 560, // 默认大小和"角色资产配置"窗口一致
-      height: 760,
-      minWidth: 500, // 和"角色资产配置"窗口一致
-      minHeight: 560,
+      width: saved ? saved.width : SIDE_WIN_DEFAULT.width,
+      height: saved ? saved.height : SIDE_WIN_DEFAULT.height,
+      x: saved && Number.isFinite(saved.x) ? saved.x : undefined,
+      y: saved && Number.isFinite(saved.y) ? saved.y : undefined,
+      minWidth: SIDE_WIN_MIN.width,
+      minHeight: SIDE_WIN_MIN.height,
       title: '聊天记录 - ' + characterName,
       webPreferences: securePrefs(),
     });
@@ -298,6 +356,7 @@ function openHistoryWindow(characterName) {
     state.historyWin.webContents.setBackgroundThrottling(false);
     state.historyWin.setMenu(null);
     state.historyWin.loadURL(historyWindowUrl(characterName));
+    attachBoundsPersistence(state.historyWin, 'historyWinBounds');
     return state.historyWin;
   }, { resumeOn: 'content-ready', signalChannel: 'history-content-ready' });
 }

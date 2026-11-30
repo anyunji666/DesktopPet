@@ -8,18 +8,18 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 16px 20px 28px;
-    background: #faf7f6;
+    background: #eef2e9;
     color: #333;
   }
   .page-title {
     margin: 0 0 4px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #f0dfe4;
+    border-bottom: 1px solid #d9e5d4;
     font-size: 16px;
-    color: #a02440;
+    color: #44694a;
   }
   /* 未保存标记：标题右侧的红点小字，改过但还没保存时显示 */
-  .dirty { display: none; margin-left: 6px; font-size: 11px; font-weight: normal; color: #e04060; }
+  .dirty { display: none; margin-left: 6px; font-size: 11px; font-weight: normal; color: #b4743a; }
   .dirty.show { display: inline; }
   .tip { font-size: 11px; color: #aaa; line-height: 1.6; margin: 4px 0 0; }
   label { display: block; font-size: 12px; color: #777; margin: 0 0 3px; }
@@ -27,7 +27,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 7px 9px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -35,54 +35,54 @@
     background: #fff;
     color: #333;
   }
-  input:focus, textarea:focus { border-color: #e04060; }
+  input:focus, textarea:focus { border-color: #4f7d55; }
   textarea { resize: vertical; min-height: 220px; line-height: 1.6; }
   button { padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; }
   button:disabled { opacity: 0.5; cursor: default; }
 
   /* ---------- 服饰列表：缩略图卡片 ---------- */
   .section-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 6px; }
-  .section-title { font-size: 13px; color: #a02440; font-weight: bold; }
+  .section-title { font-size: 13px; color: #44694a; font-weight: bold; }
   .count { font-size: 11px; color: #aaa; }
   .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
   .card {
     position: relative;
-    border: 2px solid #eee;
+    border: 2px solid #e3ebdf;
     border-radius: 10px;
     background: #fff;
     padding: 0;
     overflow: hidden;
     text-align: center;
   }
-  .card:hover { border-color: #e8c9d1; }
-  .card.sel { border-color: #e04060; }
-  .card .thumb { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #f3eef0; }
-  .card .noimg { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; background: #f3eef0; color: #bbb; font-size: 11px; }
+  .card:hover { border-color: #cfe0c9; }
+  .card.sel { border-color: #4f7d55; }
+  .card .thumb { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #edf2e9; }
+  .card .noimg { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; background: #edf2e9; color: #bbb; font-size: 11px; }
   .card .nm { display: block; padding: 4px 4px 5px; font-size: 11px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .badge { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 8px; background: #2a8f4e; color: #fff; font-size: 10px; }
-  .card .unsaved { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 8px; background: #e04060; color: #fff; font-size: 10px; }
-  .card.add { border: 2px dashed #e8c9d1; background: #fff; color: #e04060; font-size: 12px; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
-  .card.add:hover { background: #ffe9ee; }
+  .card .unsaved { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 8px; background: #c98a4b; color: #fff; font-size: 10px; }
+  .card.add { border: 2px dashed #cfe0c9; background: #fff; color: #4f7d55; font-size: 12px; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
+  .card.add:hover { background: #e6f0e1; }
   .empty { font-size: 12px; color: #bbb; padding: 12px 0; text-align: center; grid-column: 1 / -1; }
 
   /* ---------- 编辑区 ---------- */
-  .editor { margin-top: 16px; background: #fff; border: 1px solid #f0dfe4; border-radius: 12px; padding: 12px 14px; }
+  .editor { margin-top: 16px; background: #fff; border: 1px solid #d9e5d4; border-radius: 12px; padding: 12px 14px; }
   .editor.hidden { display: none; }
-  .preview-wrap { margin-top: 10px; text-align: center; background: #f8f4f5; border-radius: 8px; padding: 8px; }
+  .preview-wrap { margin-top: 10px; text-align: center; background: #f2f7ef; border-radius: 8px; padding: 8px; }
   .preview-wrap img { max-width: 100%; max-height: 300px; border-radius: 6px; }
   .preview-wrap .noimg-big { font-size: 12px; color: #bbb; padding: 24px 0; }
   .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .btn-line { border: 1px solid #e04060; background: #fff; color: #e04060; padding: 6px 12px; font-size: 12px; }
-  .btn-line:active:not(:disabled) { background: #ffe9ee; }
+  .btn-line { border: 1px solid #4f7d55; background: #fff; color: #4f7d55; padding: 6px 12px; font-size: 12px; }
+  .btn-line:active:not(:disabled) { background: #e6f0e1; }
   .btn-green { border: 1px solid #2a8f4e; background: #fff; color: #2a8f4e; padding: 6px 12px; font-size: 12px; margin-left: auto; }
   .btn-green.on { background: #2a8f4e; color: #fff; }
-  .btn-del { border: 1px solid #ddd; background: #fff; color: #999; padding: 6px 12px; font-size: 12px; }
-  .btn-del:hover:not(:disabled) { border-color: #e04060; color: #e04060; }
+  .btn-del { border: 1px solid #d8e2d4; background: #fff; color: #999; padding: 6px 12px; font-size: 12px; }
+  .btn-del:hover:not(:disabled) { border-color: #c0563f; color: #c0563f; }
   .field { margin-top: 10px; }
 
   .btn-row { display: flex; gap: 10px; margin-top: 22px; }
-  .save-btn { flex: 1; border: none; background: #e04060; color: #fff; padding: 10px; font-size: 14px; }
-  .save-btn:active:not(:disabled) { background: #c93454; }
+  .save-btn { flex: 1; border: none; background: #4f7d55; color: #fff; padding: 10px; font-size: 14px; }
+  .save-btn:active:not(:disabled) { background: #4a7350; }
   .status { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.6; word-break: break-all; }
   .status.ok { color: #2a8f4e; }
   .status.err { color: #c93454; }
@@ -112,8 +112,10 @@
   #confirm-msg { font-size: 13px; line-height: 1.6; color: #333; margin-bottom: 14px; }
   .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
   .dialog-btns button { border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; color: #fff; }
-  #confirm-cancel { background: #f0f0f0; color: #888; }
+  #confirm-cancel { background: #e4ebe0; color: #888; }
   #confirm-ok { background: #d33; }
+  /* 护眼：输入类控件统一浅灰底，减少大面积白色 */
+  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
 </style>
 </head>
 <body>

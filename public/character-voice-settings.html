@@ -8,16 +8,16 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 16px 20px 20px;
-    background: #faf7f6;
+    background: #eef2e9;
     color: #333;
   }
   /* ---------- 分区标题：角色设定 / 音色设置 上下排在同一页 ---------- */
   .page-title {
     margin: 0 0 4px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #f0dfe4;
+    border-bottom: 1px solid #d9e5d4;
     font-size: 16px;
-    color: #a02440;
+    color: #44694a;
   }
   .page-title.voice { margin-top: 32px; }
   /* 未保存标记：标题右侧的红点小字，改过但还没保存时显示 */
@@ -26,7 +26,7 @@
     margin-left: 6px;
     font-size: 11px;
     font-weight: normal;
-    color: #e04060;
+    color: #b4743a;
   }
   .dirty.show { display: inline; }
   /* ---------- 表单通用 ---------- */
@@ -35,7 +35,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -43,9 +43,9 @@
     background: #fff;
     color: #333;
   }
-  input:focus, select:focus, textarea:focus { border-color: #e04060; }
+  input:focus, select:focus, textarea:focus { border-color: #4f7d55; }
   textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
-  .section-title { margin: 20px 0 2px; font-size: 13px; color: #a02440; font-weight: bold; }
+  .section-title { margin: 20px 0 2px; font-size: 13px; color: #44694a; font-weight: bold; }
   .row3 { display: flex; gap: 10px; }
   .row3 > div { flex: 1; min-width: 0; }
   .tip { font-size: 11px; color: #aaa; line-height: 1.6; margin: 4px 0 0; }
@@ -56,19 +56,19 @@
   .btn-row { display: flex; gap: 10px; margin-top: 20px; }
   button { padding: 10px; border-radius: 8px; font-size: 14px; cursor: pointer; font-family: inherit; }
   button:disabled { opacity: 0.5; cursor: default; }
-  .save-btn { flex: 1; border: none; background: #e04060; color: #fff; }
-  .save-btn:active:not(:disabled) { background: #c93454; }
-  #test-btn { flex: 1; border: 1px solid #e04060; background: #fff; color: #e04060; }
-  #test-btn:active:not(:disabled) { background: #ffe9ee; }
+  .save-btn { flex: 1; border: none; background: #4f7d55; color: #fff; }
+  .save-btn:active:not(:disabled) { background: #4a7350; }
+  #test-btn { flex: 1; border: 1px solid #4f7d55; background: #fff; color: #4f7d55; }
+  #test-btn:active:not(:disabled) { background: #e6f0e1; }
   .inline-btn {
     padding: 7px 12px;
     font-size: 12px;
-    border: 1px solid #e04060;
+    border: 1px solid #4f7d55;
     background: #fff;
-    color: #e04060;
+    color: #4f7d55;
     white-space: nowrap;
   }
-  .inline-btn:active { background: #ffe9ee; }
+  .inline-btn:active { background: #e6f0e1; }
   .clone-row { display: flex; align-items: center; gap: 8px; }
   .clone-row #clone_name { flex: 1; min-width: 0; font-size: 12px; color: #777; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.6; word-break: break-all; }
@@ -107,8 +107,10 @@
     color: #fff;
     cursor: pointer;
   }
-  #confirm-cancel { background: #f0f0f0; color: #888; }
+  #confirm-cancel { background: #e4ebe0; color: #888; }
   #confirm-ok { background: #d33; }
+  /* 护眼：输入类控件统一浅灰底，减少大面积白色 */
+  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
 </style>
 </head>
 <body>

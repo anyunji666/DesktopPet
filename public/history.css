@@ -3,10 +3,10 @@ body {
   font-family: "Microsoft YaHei", sans-serif;
   margin: 0;
   padding: 16px;
-  background: #faf7f6;
+  background: #eef2e9;
   color: #333;
 }
-h2 { margin: 0 0 12px; font-size: 15px; color: #a02440; }
+h2 { margin: 0 0 12px; font-size: 15px; color: #44694a; }
 #list { display: flex; flex-direction: column; gap: 10px; }
 .msg {
   max-width: 86%;
@@ -35,14 +35,14 @@ h2 { margin: 0 0 12px; font-size: 15px; color: #a02440; }
 .thought.open:hover { background: rgba(0, 0, 0, 0.05); }
 .msg.user {
   align-self: flex-end;
-  background: #e04060;
+  background: #4f7d55;
   color: #fff;
   border-bottom-right-radius: 4px;
 }
 .msg.assistant {
   align-self: flex-start;
-  background: #fff;
-  border: 1px solid #eee;
+  background: #f4f6f1;
+  border: 1px solid #e3ebdf;
   color: #333;
   border-bottom-left-radius: 4px;
 }
@@ -75,7 +75,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   gap: 8px;
   margin: -16px -16px 0;
   padding: 16px 16px 12px;
-  background: rgba(250, 247, 246, 0.6);
+  background: rgba(238, 242, 233, 0.72);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -89,11 +89,11 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   height: 26px;
   font-size: 14px;
   line-height: 1;
-  color: #a02440;
+  color: #44694a;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(160, 30, 60, 0.2);
+  box-shadow: 0 1px 3px rgba(50, 86, 54, 0.2);
 }
-#menu-btn:hover { background: #fdf2f4; }
+#menu-btn:hover { background: #e9f2e4; }
 #menu {
   position: absolute;
   right: 0;
@@ -105,7 +105,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   min-width: 110px;
   padding: 5px;
   background: #fff;
-  border: 1px solid #eee;
+  border: 1px solid #e3ebdf;
   border-radius: 10px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
@@ -120,7 +120,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   color: #333;
   cursor: pointer;
 }
-#menu button:hover { background: #faf2f4; }
+#menu button:hover { background: #edf5e8; }
 #menu .danger { color: #d33; }
 #menu .danger:hover { background: #fdf0f0; }
 
@@ -149,7 +149,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   align-items: center;
   font-size: 14px;
   font-weight: 600;
-  color: #a02440;
+  color: #44694a;
   margin-bottom: 8px;
 }
 #insert-close {
@@ -168,7 +168,8 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   box-sizing: border-box;
   min-height: 120px;
   resize: vertical;
-  border: 1px solid #eee;
+  background: #f2f4ef;
+  border: 1px solid #e3ebdf;
   border-radius: 8px;
   padding: 8px 10px;
   font-family: inherit;
@@ -177,7 +178,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   outline: none;
   color: #333;
 }
-#insert-text:focus { border-color: rgba(224, 64, 96, 0.6); }
+#insert-text:focus { border-color: rgba(92, 138, 94, 0.6); }
 .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .dialog-btns button {
   border: none;
@@ -188,8 +189,8 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   cursor: pointer;
 }
 .dialog-btns button:disabled { opacity: 0.6; cursor: default; }
-#insert-as-user { background: #4caf50; }
-#insert-as-assistant { background: #5b9cf6; }
+#insert-as-user { background: #4f7d55; }
+#insert-as-assistant { background: #6b8fb8; }
 
 /* 剧情总览弹窗：和"插入消息"弹窗同一套外观，输入框更高，底部带字数 */
 #overview-dialog {
@@ -210,7 +211,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   padding: 0;
 }
 #overview-close:hover { color: #666; }
-#overview-covered { font-size: 12px; color: #a02440; margin-bottom: 6px; }
+#overview-covered { font-size: 12px; color: #44694a; margin-bottom: 6px; }
 #overview-covered:empty { display: none; }
 #overview-text {
   width: 100%;
@@ -218,7 +219,8 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   min-height: 220px;
   max-height: 55vh;
   resize: vertical;
-  border: 1px solid #eee;
+  background: #f2f4ef;
+  border: 1px solid #e3ebdf;
   border-radius: 8px;
   padding: 8px 10px;
   font-family: inherit;
@@ -227,7 +229,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   outline: none;
   color: #333;
 }
-#overview-text:focus { border-color: rgba(224, 64, 96, 0.6); }
+#overview-text:focus { border-color: rgba(92, 138, 94, 0.6); }
 /* 模式切换弹窗：两个互斥的选项卡片，当前模式高亮 */
 #mode-dialog {
   width: min(360px, calc(100vw - 32px));
@@ -251,7 +253,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   display: block;
   width: 100%;
   text-align: left;
-  border: 1px solid #eee;
+  border: 1px solid #e3ebdf;
   border-radius: 10px;
   background: #fff;
   padding: 10px 12px;
@@ -259,17 +261,17 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   cursor: pointer;
   font-family: inherit;
 }
-.mode-option:hover { background: #faf2f4; }
-.mode-option.active { border-color: rgba(224, 64, 96, 0.7); background: #fdf2f4; }
+.mode-option:hover { background: #edf5e8; }
+.mode-option.active { border-color: rgba(92, 138, 94, 0.7); background: #e9f2e4; }
 .mode-option:disabled { opacity: 0.6; cursor: default; }
 .mode-name { display: block; font-size: 13px; font-weight: 600; color: #333; }
-.mode-option.active .mode-name { color: #a02440; }
-.mode-option.active .mode-name::after { content: ' · 当前'; font-weight: 400; font-size: 12px; color: #e04060; }
+.mode-option.active .mode-name { color: #44694a; }
+.mode-option.active .mode-name::after { content: ' · 当前'; font-weight: 400; font-size: 12px; color: #4f7d55; }
 .mode-desc { display: block; margin-top: 3px; font-size: 12px; line-height: 1.5; color: #999; }
 #overview-count { text-align: right; font-size: 12px; color: #999; margin-top: 4px; }
 #overview-count.over { color: #d33; }
-#overview-cancel { background: #f0f0f0; color: #888; }
-#overview-save { background: #e04060; }
+#overview-cancel { background: #e4ebe0; color: #888; }
+#overview-save { background: #4f7d55; }
 
 /* 通用确认弹窗：替代原生 window.confirm——原生对话框关闭后 Electron 渲染进程焦点容易跑丢，
    导致关掉对话框后不能直接点输入框出光标，要先点窗口外面再点回来才行；换成页面内弹窗从根上避免这个问题。
@@ -284,7 +286,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
 }
 #confirm-msg { font-size: 13px; line-height: 1.6; color: #333; margin-bottom: 14px; }
 #confirm-dialog .dialog-btns { justify-content: flex-end; }
-#confirm-cancel { background: #f0f0f0; color: #888; }
+#confirm-cancel { background: #e4ebe0; color: #888; }
 #confirm-ok { background: #d33; }
 
 /* 每条消息的"⋯"：在气泡底部时间戳旁，hover 才显示（展开中一直显示），点开在它正下方露出 编辑/删除 */
@@ -311,7 +313,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   padding: 3px 12px;
   font-size: 12px;
   background: rgba(255, 255, 255, 0.92);
-  color: #a02440;
+  color: #44694a;
   cursor: pointer;
 }
 .msg.assistant .msg-actions { align-self: flex-start; }
@@ -338,7 +340,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   resize: none;
   overflow: hidden;
   outline: none;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(242, 244, 239, 0.95);
   color: #333;
 }
 /* AI 消息编辑态的摘要区：故事时间 / 概述 两个输入框，比正文淡一点，和正文区分开 */
@@ -357,7 +359,7 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   resize: none;
   overflow: hidden;
   outline: none;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(242, 244, 239, 0.95);
   color: #555;
 }
 .edit-summary-hint { font-size: 10px; color: #aaa; }
@@ -375,8 +377,8 @@ body.edit-locked .msg-more, body.edit-locked .msg-actions { display: none !impor
   line-height: 1.4;
   cursor: pointer;
 }
-.edit-cancel { background: #f0f0f0; color: #888; }
-.edit-save { background: #e04060; color: #fff; }
+.edit-cancel { background: #e4ebe0; color: #888; }
+.edit-save { background: #4f7d55; color: #fff; }
 
 /* 图片消息：气泡里直接显示缩略图（只是显示缩小，dataURL 本身是原分辨率，点开看大图见 image-viewer.js） */
 .msg-img {
@@ -434,8 +436,8 @@ body.viewer-open { overflow: hidden; }
   cursor: pointer;
   padding: 4px 2px;
 }
-#img-btn:hover, #mic-btn:hover { background: rgba(224, 64, 96, 0.08); }
-#mic-btn.recording { background: rgba(224, 64, 96, 0.18); color: #e04060; }
+#img-btn:hover, #mic-btn:hover { background: rgba(92, 138, 94, 0.08); }
+#mic-btn.recording { background: rgba(92, 138, 94, 0.18); color: #4f7d55; }
 /* 等 AI 回复期间禁用（一次只能发一条） */
 #img-btn:disabled, #mic-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
 #img-preview {
@@ -446,7 +448,7 @@ body.viewer-open { overflow: hidden; }
   align-items: center;
   gap: 8px;
   background: #fff;
-  border: 1px solid #eee;
+  border: 1px solid #e3ebdf;
   border-radius: 10px;
   padding: 6px;
   z-index: 10;
@@ -501,14 +503,15 @@ body { padding-bottom: 64px; }
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: #fff;
-  border-top: 1px solid #eee;
+  background: #f7f9f5;
+  border-top: 1px solid #e3ebdf;
   box-sizing: border-box;
 }
 #chat-input {
   flex: 1;
   min-width: 0;
-  border: 1px solid #eee;
+  background: #eef2e9;
+  border: 1px solid #dde6d8;
   border-radius: 16px;
   padding: 8px 14px;
   font-size: 13px;
@@ -516,16 +519,16 @@ body { padding-bottom: 64px; }
   outline: none;
   color: #333;
 }
-#chat-input:focus { border-color: rgba(224, 64, 96, 0.6); }
-#chat-input:disabled { background: #f5f5f5; color: #aaa; }
+#chat-input:focus { border-color: rgba(92, 138, 94, 0.6); }
+#chat-input:disabled { background: #eaf0e6; color: #aaa; }
 #send-btn {
   flex: none;
   border: none;
   border-radius: 16px;
   padding: 8px 16px;
   font-size: 13px;
-  background: #e04060;
+  background: #4f7d55;
   color: #fff;
   cursor: pointer;
 }
-#send-btn:disabled { background: #eab8c2; cursor: default; }
+#send-btn:disabled { background: #bcd3b8; cursor: default; }

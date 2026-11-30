@@ -8,18 +8,18 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 16px 20px 28px;
-    background: #faf7f6;
+    background: #eef2e9;
     color: #333;
   }
   .page-title {
     margin: 0 0 4px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #f0dfe4;
+    border-bottom: 1px solid #d9e5d4;
     font-size: 16px;
-    color: #a02440;
+    color: #44694a;
   }
   /* 未保存标记：标题右侧的红点小字，改过但还没保存时显示 */
-  .dirty { display: none; margin-left: 6px; font-size: 11px; font-weight: normal; color: #e04060; }
+  .dirty { display: none; margin-left: 6px; font-size: 11px; font-weight: normal; color: #b4743a; }
   .dirty.show { display: inline; }
   .tip { font-size: 11px; color: #aaa; line-height: 1.6; margin: 4px 0 0; }
   label { display: block; font-size: 12px; color: #777; margin: 0 0 3px; }
@@ -27,7 +27,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 7px 9px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -35,7 +35,7 @@
     background: #fff;
     color: #333;
   }
-  input:focus, select:focus, textarea:focus { border-color: #e04060; }
+  input:focus, select:focus, textarea:focus { border-color: #4f7d55; }
   textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   input[type="checkbox"] { width: auto; margin: 0 6px 0 0; vertical-align: -2px; }
   button { padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; }
@@ -43,13 +43,13 @@
 
   /* ---------- 视图切换：初始资产设定 / 故事资产结算 ---------- */
   .view-row { display: flex; gap: 0; margin: 12px 0 0; }
-  .view-btn { flex: 1; border: 1px solid #e8c9d1; background: #fff; color: #a02440; padding: 7px 10px; }
+  .view-btn { flex: 1; border: 1px solid #cfe0c9; background: #fff; color: #44694a; padding: 7px 10px; }
   .view-btn:first-child { border-radius: 8px 0 0 8px; }
   .view-btn:last-child { border-radius: 0 8px 8px 0; border-left: none; }
-  .view-btn.active { background: #a02440; border-color: #a02440; color: #fff; }
+  .view-btn.active { background: #44694a; border-color: #44694a; color: #fff; }
   #view-tip { margin: 6px 0 0; }
   #party-root.locked { opacity: 0.55; }
-  #party-root.locked input, #party-root.locked select, #party-root.locked textarea { background: #f3f3f3; cursor: not-allowed; }
+  #party-root.locked input, #party-root.locked select, #party-root.locked textarea { background: #e9efe5; cursor: not-allowed; }
   #party-root.locked button { cursor: not-allowed; }
 
   /* ---------- 顶部：货币单位 + 角色 / 用户标签 ---------- */
@@ -58,14 +58,14 @@
   .tabs { display: flex; gap: 8px; flex: 1; }
   .tab {
     flex: 1;
-    border: 1px solid #e8c9d1;
+    border: 1px solid #cfe0c9;
     background: #fff;
-    color: #a02440;
+    color: #44694a;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .tab.active { background: #e04060; border-color: #e04060; color: #fff; }
+  .tab.active { background: #4f7d55; border-color: #4f7d55; color: #fff; }
 
   /* ---------- 故事日期 ---------- */
   .story-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 12px 0 0; }
@@ -73,19 +73,19 @@
   .story-row .date-inputs { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #555; }
   .story-row .date-inputs input { width: 48px; text-align: center; padding: 7px 4px; }
   .story-row .date-inputs input.y { width: 62px; }
-  .story-row .date-inputs input.bad { border-color: #c93454; background: #fff5f7; }
+  .story-row .date-inputs input.bad { border-color: #c93454; background: #fbf0ec; }
   .story-row .tip { margin: 0; flex-basis: 100%; } /* 当前故事时间另起一行，放在日期输入框下面 */
 
   /* ---------- 看板 ---------- */
-  .dash { margin-top: 14px; background: #fff; border: 1px solid #f0dfe4; border-radius: 12px; padding: 12px 14px; }
+  .dash { margin-top: 14px; background: #fff; border: 1px solid #d9e5d4; border-radius: 12px; padding: 12px 14px; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-  .stat { background: #fdf3f5; border-radius: 8px; padding: 8px 10px; }
+  .stat { background: #eef4ea; border-radius: 8px; padding: 8px 10px; }
   .stat .k { font-size: 11px; color: #999; }
   .stat .v { font-size: 15px; font-weight: bold; color: #333; margin-top: 2px; word-break: break-all; }
   .neg { color: #c93454 !important; }
   table.tiers { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-  table.tiers th { text-align: left; font-weight: normal; color: #999; padding: 4px 6px; border-bottom: 1px solid #f0dfe4; }
-  table.tiers td { padding: 5px 6px; border-bottom: 1px dashed #f3e6ea; }
+  table.tiers th { text-align: left; font-weight: normal; color: #999; padding: 4px 6px; border-bottom: 1px solid #d9e5d4; }
+  table.tiers td { padding: 5px 6px; border-bottom: 1px dashed #e3ecdf; }
   table.tiers th, table.tiers td { text-align: left; }
   /* 三列按比例分宽：取用时间 30% / 能凑的钱 30% / 所需操作 40%，都靠左 */
   table.tiers { table-layout: fixed; }
@@ -101,25 +101,25 @@
 
   /* ---------- 明细区 ---------- */
   .section-head { display: flex; align-items: center; justify-content: space-between; margin: 22px 0 2px; }
-  .section-title { font-size: 13px; color: #a02440; font-weight: bold; }
-  .add-btn { padding: 4px 10px; font-size: 12px; border: 1px solid #e04060; background: #fff; color: #e04060; }
-  .add-btn:active:not(:disabled) { background: #ffe9ee; }
+  .section-title { font-size: 13px; color: #44694a; font-weight: bold; }
+  .add-btn { padding: 4px 10px; font-size: 12px; border: 1px solid #4f7d55; background: #fff; color: #4f7d55; }
+  .add-btn:active:not(:disabled) { background: #e6f0e1; }
   .empty { font-size: 12px; color: #bbb; padding: 10px 0; text-align: center; }
-  .row-card { background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 10px; margin: 8px 0; }
+  .row-card { background: #fff; border: 1px solid #e3ebdf; border-radius: 10px; padding: 10px; margin: 8px 0; }
   .grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
   .grid + .grid { margin-top: 8px; }
   .grid .wide { grid-column: span 2; }
   .row-head { display: flex; gap: 8px; align-items: flex-end; }
   .row-head .f-name { flex: 1; min-width: 0; }
   .row-head .f-kind { width: 110px; flex: none; }
-  .del-btn { flex: none; padding: 7px 9px; border: 1px solid #ddd; background: #fff; color: #999; }
-  .del-btn:hover { border-color: #e04060; color: #e04060; }
+  .del-btn { flex: none; padding: 7px 9px; border: 1px solid #d8e2d4; background: #fff; color: #999; }
+  .del-btn:hover { border-color: #c0563f; color: #c0563f; }
   .row-calc { margin-top: 8px; font-size: 11px; color: #999; line-height: 1.6; }
   .row-calc b { color: #555; font-weight: normal; }
 
   .btn-row { display: flex; gap: 10px; margin-top: 22px; }
-  .save-btn { flex: 1; border: none; background: #e04060; color: #fff; padding: 10px; font-size: 14px; }
-  .save-btn:active:not(:disabled) { background: #c93454; }
+  .save-btn { flex: 1; border: none; background: #4f7d55; color: #fff; padding: 10px; font-size: 14px; }
+  .save-btn:active:not(:disabled) { background: #4a7350; }
   .status { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.6; word-break: break-all; }
   .status.ok { color: #2a8f4e; }
   .status.err { color: #c93454; }
@@ -150,8 +150,10 @@
   #confirm-msg { font-size: 13px; line-height: 1.6; color: #333; margin-bottom: 14px; }
   .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
   .dialog-btns button { border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; color: #fff; }
-  #confirm-cancel { background: #f0f0f0; color: #888; }
+  #confirm-cancel { background: #e4ebe0; color: #888; }
   #confirm-ok { background: #d33; }
+  /* 护眼：输入类控件统一浅灰底，减少大面积白色（锁定只读态仍用更深的灰绿，见 #party-root.locked） */
+  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
 </style>
 </head>
 <body>

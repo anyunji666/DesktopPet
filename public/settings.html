@@ -8,7 +8,7 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 20px;
-    background: #faf7f6;
+    background: #eef2e9;
     color: #333;
   }
   body > .section-title:first-child { margin-top: 0; }
@@ -17,7 +17,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -27,7 +27,7 @@
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -35,12 +35,12 @@
     background: #fff;
     color: #333;
   }
-  input:focus { border-color: #e04060; }
+  input:focus { border-color: #4f7d55; }
   textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px;
-    border: 1px solid #ddd;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
@@ -49,21 +49,21 @@
     min-height: 72px;
     line-height: 1.5;
   }
-  textarea:focus { border-color: #e04060; }
-  .section-title { margin: 22px 0 2px; font-size: 13px; color: #a02440; font-weight: bold; }
+  textarea:focus { border-color: #4f7d55; }
+  .section-title { margin: 22px 0 2px; font-size: 13px; color: #44694a; font-weight: bold; }
   .section-title.with-btn { display: flex; align-items: center; justify-content: space-between; }
   .section-title.with-btn button {
     font-weight: normal;
     padding: 4px 14px;
-    border: 1px solid #e04060;
+    border: 1px solid #4f7d55;
     border-radius: 8px;
     background: #fff;
-    color: #e04060;
+    color: #4f7d55;
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
-  .section-title.with-btn button:active { background: #ffe9ee; }
+  .section-title.with-btn button:active { background: #e6f0e1; }
   .section-title.with-btn button:disabled { opacity: 0.5; cursor: default; }
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
@@ -74,12 +74,12 @@
     padding: 10px;
     border: none;
     border-radius: 8px;
-    background: #e04060;
+    background: #4f7d55;
     color: #fff;
     font-size: 14px;
     cursor: pointer;
   }
-  #save-btn:active { background: #c93454; }
+  #save-btn:active { background: #4a7350; }
   #status { margin-top: 10px; font-size: 12px; min-height: 16px; }
   #status.ok { color: #2a8f4e; }
   #status.err { color: #c93454; }
@@ -93,29 +93,29 @@
   .model-row button {
     flex: none;
     padding: 0 12px;
-    border: 1px solid #e04060;
+    border: 1px solid #4f7d55;
     border-radius: 8px;
     background: #fff;
-    color: #e04060;
+    color: #4f7d55;
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
-  .model-row button:active { background: #ffe9ee; }
+  .model-row button:active { background: #e6f0e1; }
   .model-row button:disabled { opacity: 0.5; cursor: default; }
   /* API Base URL 下拉选择：输入框 + ▾ 按钮 + 已保存地址列表 */
   .combo { position: relative; display: flex; gap: 8px; }
   .combo input { flex: 1; min-width: 0; }
   .combo > button {
     padding: 0 12px;
-    border: 1px solid #e04060;
+    border: 1px solid #4f7d55;
     border-radius: 8px;
     background: #fff;
-    color: #e04060;
+    color: #4f7d55;
     font-size: 12px;
     cursor: pointer;
   }
-  .combo > button:active { background: #ffe9ee; }
+  .combo > button:active { background: #e6f0e1; }
   .combo-list {
     display: none;
     position: absolute;
@@ -123,8 +123,8 @@
     margin-top: 4px;
     max-height: 190px;
     overflow-y: auto;
-    background: #fff;
-    border: 1px solid #ddd;
+    background: #f7f9f5;
+    border: 1px solid #d8e2d4;
     border-radius: 8px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
     z-index: 20;
@@ -139,8 +139,8 @@
     font-size: 12px;
     cursor: pointer;
   }
-  .combo-item:hover { background: #fff3f5; }
-  .combo-item.active { background: #ffe9ee; }
+  .combo-item:hover { background: #edf5e8; }
+  .combo-item.active { background: #e6f0e1; }
   .combo-item .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #333; }
   .combo-item .key { color: #aaa; font-size: 11px; white-space: nowrap; }
   .combo-item .del {
@@ -154,10 +154,12 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  .combo-item .del:hover { color: #e04060; background: #ffe9ee; }
-  .combo-item .del.armed { color: #fff; background: #e04060; font-size: 11px; padding: 3px 6px; }
+  .combo-item .del:hover { color: #c0563f; background: #fbece8; }
+  .combo-item .del.armed { color: #fff; background: #c0563f; font-size: 11px; padding: 3px 6px; }
   #model_select { margin-top: 6px; display: none; }
   #model_select.show { display: block; }
+  /* 护眼：输入类控件统一浅灰底，减少大面积白色 */
+  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
 </style>
 </head>
 <body>
