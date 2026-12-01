@@ -1,10 +1,11 @@
 /* ---------- 聊天记录窗口样式（history.html 引用）---------- */
-/* 霞鹜文楷 LXGW WenKai（SIL OFL 1.1，可随应用一起分发）：只给 AI 叙述正文用。
-   字体文件在 public/fonts/，由本地静态服务器提供（server.js 里补了 .ttf 的 MIME）。
-   font-display: swap：字体还没解析完时先按后备字体显示，不会白屏等 25MB */
+/* 霞鹜文楷 LXGW WenKai（SIL OFL 1.1，可随应用一起分发）：聊天记录的两个气泡都用它。
+   字体文件在 public/fonts/，由本地静态服务器提供（server.js 里补了字体格式的 MIME）。
+   用 WOFF2（TTF 无损压缩，约 8MB → 3 成体积），Chromium 原生支持，解析也比 TTF 快。
+   font-display: swap：字体还没解析完时先按后备字体显示，不会白屏等字体 */
 @font-face {
   font-family: "LXGW WenKai";
-  src: url("./fonts/LXGWWenKai-Regular.ttf") format("truetype");
+  src: url("./fonts/LXGWWenKai-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
