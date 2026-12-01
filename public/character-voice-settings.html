@@ -8,14 +8,14 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 16px 20px 20px;
-    background: #eef2e9;
+    background: #e3e9dc;
     color: #333;
   }
   /* ---------- 分区标题：角色设定 / 音色设置 上下排在同一页 ---------- */
   .page-title {
     margin: 0 0 4px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #d9e5d4;
+    border-bottom: 1px solid #cfdbc7;
     font-size: 16px;
     color: #44694a;
   }
@@ -35,15 +35,15 @@
     width: 100%;
     box-sizing: border-box;
     padding: 8px 10px;
-    border: 1px solid #d8e2d4;
+    border: 1px solid #cbd6c4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
     font-family: inherit;
-    background: #fff;
+    background: #f5f8f1;
     color: #333;
   }
-  input:focus, select:focus, textarea:focus { border-color: #4f7d55; }
+  input:focus, select:focus, textarea:focus { border-color: #48704d; }
   textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
   .section-title { margin: 20px 0 2px; font-size: 13px; color: #44694a; font-weight: bold; }
   .row3 { display: flex; gap: 10px; }
@@ -56,19 +56,19 @@
   .btn-row { display: flex; gap: 10px; margin-top: 20px; }
   button { padding: 10px; border-radius: 8px; font-size: 14px; cursor: pointer; font-family: inherit; }
   button:disabled { opacity: 0.5; cursor: default; }
-  .save-btn { flex: 1; border: none; background: #4f7d55; color: #fff; }
-  .save-btn:active:not(:disabled) { background: #4a7350; }
-  #test-btn { flex: 1; border: 1px solid #4f7d55; background: #fff; color: #4f7d55; }
-  #test-btn:active:not(:disabled) { background: #e6f0e1; }
+  .save-btn { flex: 1; border: none; background: #48704d; color: #fff; }
+  .save-btn:active:not(:disabled) { background: #426a48; }
+  #test-btn { flex: 1; border: 1px solid #48704d; background: #f5f8f1; color: #48704d; }
+  #test-btn:active:not(:disabled) { background: #dbe6d3; }
   .inline-btn {
     padding: 7px 12px;
     font-size: 12px;
-    border: 1px solid #4f7d55;
-    background: #fff;
-    color: #4f7d55;
+    border: 1px solid #48704d;
+    background: #f5f8f1;
+    color: #48704d;
     white-space: nowrap;
   }
-  .inline-btn:active { background: #e6f0e1; }
+  .inline-btn:active { background: #dbe6d3; }
   .clone-row { display: flex; align-items: center; gap: 8px; }
   .clone-row #clone_name { flex: 1; min-width: 0; font-size: 12px; color: #777; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.6; word-break: break-all; }
@@ -91,7 +91,7 @@
   .overlay.hidden { display: none; }
   #confirm-dialog {
     width: min(320px, calc(100vw - 32px));
-    background: #fff;
+    background: #f5f8f1;
     border-radius: 12px;
     padding: 16px 18px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
@@ -107,10 +107,10 @@
     color: #fff;
     cursor: pointer;
   }
-  #confirm-cancel { background: #e4ebe0; color: #888; }
+  #confirm-cancel { background: #d9e2d1; color: #888; }
   #confirm-ok { background: #d33; }
   /* 护眼：输入类控件统一浅灰底，减少大面积白色 */
-  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
+  input:not([type="checkbox"]), select, textarea { background: #e7ede0; }
 </style>
 </head>
 <body>

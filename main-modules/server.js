@@ -33,6 +33,11 @@ const MIME = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm',
+  // 字体：响应头带 nosniff，MIME 不对浏览器会直接拒绝加载（聊天记录窗口的霞鹜文楷用）
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
 };
 
 // ---------- 目录白名单 ----------

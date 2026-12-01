@@ -8,13 +8,13 @@
     font-family: "Microsoft YaHei", sans-serif;
     margin: 0;
     padding: 16px 20px 28px;
-    background: #eef2e9;
+    background: #e3e9dc;
     color: #333;
   }
   .page-title {
     margin: 0 0 4px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #d9e5d4;
+    border-bottom: 1px solid #cfdbc7;
     font-size: 16px;
     color: #44694a;
   }
@@ -27,15 +27,15 @@
     width: 100%;
     box-sizing: border-box;
     padding: 7px 9px;
-    border: 1px solid #d8e2d4;
+    border: 1px solid #cbd6c4;
     border-radius: 8px;
     font-size: 13px;
     outline: none;
     font-family: inherit;
-    background: #fff;
+    background: #f5f8f1;
     color: #333;
   }
-  input:focus, textarea:focus { border-color: #4f7d55; }
+  input:focus, textarea:focus { border-color: #48704d; }
   textarea { resize: vertical; min-height: 220px; line-height: 1.6; }
   button { padding: 8px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; }
   button:disabled { opacity: 0.5; cursor: default; }
@@ -47,42 +47,42 @@
   .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
   .card {
     position: relative;
-    border: 2px solid #e3ebdf;
+    border: 2px solid #d6dfcf;
     border-radius: 10px;
-    background: #fff;
+    background: #f5f8f1;
     padding: 0;
     overflow: hidden;
     text-align: center;
   }
-  .card:hover { border-color: #cfe0c9; }
-  .card.sel { border-color: #4f7d55; }
-  .card .thumb { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #edf2e9; }
-  .card .noimg { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; background: #edf2e9; color: #bbb; font-size: 11px; }
+  .card:hover { border-color: #c2d0b9; }
+  .card.sel { border-color: #48704d; }
+  .card .thumb { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #e1e8db; }
+  .card .noimg { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; background: #e1e8db; color: #bbb; font-size: 11px; }
   .card .nm { display: block; padding: 4px 4px 5px; font-size: 11px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .badge { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 8px; background: #2a8f4e; color: #fff; font-size: 10px; }
   .card .unsaved { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 8px; background: #c98a4b; color: #fff; font-size: 10px; }
-  .card.add { border: 2px dashed #cfe0c9; background: #fff; color: #4f7d55; font-size: 12px; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
-  .card.add:hover { background: #e6f0e1; }
+  .card.add { border: 2px dashed #c2d0b9; background: #f5f8f1; color: #48704d; font-size: 12px; aspect-ratio: 3 / 4; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
+  .card.add:hover { background: #dbe6d3; }
   .empty { font-size: 12px; color: #bbb; padding: 12px 0; text-align: center; grid-column: 1 / -1; }
 
   /* ---------- 编辑区 ---------- */
-  .editor { margin-top: 16px; background: #fff; border: 1px solid #d9e5d4; border-radius: 12px; padding: 12px 14px; }
+  .editor { margin-top: 16px; background: #f5f8f1; border: 1px solid #cfdbc7; border-radius: 12px; padding: 12px 14px; }
   .editor.hidden { display: none; }
-  .preview-wrap { margin-top: 10px; text-align: center; background: #f2f7ef; border-radius: 8px; padding: 8px; }
+  .preview-wrap { margin-top: 10px; text-align: center; background: #e7eee2; border-radius: 8px; padding: 8px; }
   .preview-wrap img { max-width: 100%; max-height: 300px; border-radius: 6px; }
   .preview-wrap .noimg-big { font-size: 12px; color: #bbb; padding: 24px 0; }
   .btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .btn-line { border: 1px solid #4f7d55; background: #fff; color: #4f7d55; padding: 6px 12px; font-size: 12px; }
-  .btn-line:active:not(:disabled) { background: #e6f0e1; }
-  .btn-green { border: 1px solid #2a8f4e; background: #fff; color: #2a8f4e; padding: 6px 12px; font-size: 12px; margin-left: auto; }
+  .btn-line { border: 1px solid #48704d; background: #f5f8f1; color: #48704d; padding: 6px 12px; font-size: 12px; }
+  .btn-line:active:not(:disabled) { background: #dbe6d3; }
+  .btn-green { border: 1px solid #2a8f4e; background: #f5f8f1; color: #2a8f4e; padding: 6px 12px; font-size: 12px; margin-left: auto; }
   .btn-green.on { background: #2a8f4e; color: #fff; }
-  .btn-del { border: 1px solid #d8e2d4; background: #fff; color: #999; padding: 6px 12px; font-size: 12px; }
+  .btn-del { border: 1px solid #cbd6c4; background: #f5f8f1; color: #999; padding: 6px 12px; font-size: 12px; }
   .btn-del:hover:not(:disabled) { border-color: #c0563f; color: #c0563f; }
   .field { margin-top: 10px; }
 
   .btn-row { display: flex; gap: 10px; margin-top: 22px; }
-  .save-btn { flex: 1; border: none; background: #4f7d55; color: #fff; padding: 10px; font-size: 14px; }
-  .save-btn:active:not(:disabled) { background: #4a7350; }
+  .save-btn { flex: 1; border: none; background: #48704d; color: #fff; padding: 10px; font-size: 14px; }
+  .save-btn:active:not(:disabled) { background: #426a48; }
   .status { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.6; word-break: break-all; }
   .status.ok { color: #2a8f4e; }
   .status.err { color: #c93454; }
@@ -103,7 +103,7 @@
   .overlay.hidden { display: none; }
   #confirm-dialog {
     width: min(320px, calc(100vw - 32px));
-    background: #fff;
+    background: #f5f8f1;
     border-radius: 12px;
     padding: 16px 18px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
@@ -112,10 +112,10 @@
   #confirm-msg { font-size: 13px; line-height: 1.6; color: #333; margin-bottom: 14px; }
   .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
   .dialog-btns button { border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; color: #fff; }
-  #confirm-cancel { background: #e4ebe0; color: #888; }
+  #confirm-cancel { background: #d9e2d1; color: #888; }
   #confirm-ok { background: #d33; }
   /* 护眼：输入类控件统一浅灰底，减少大面积白色 */
-  input:not([type="checkbox"]), select, textarea { background: #f2f4ef; }
+  input:not([type="checkbox"]), select, textarea { background: #e7ede0; }
 </style>
 </head>
 <body>
