@@ -108,7 +108,7 @@ function buildImageLibraryBlock(characterName) {
   const example = `${lib[0].category}/${lib[0].items[0].name}`;
   const lines = [
     '<image_library>',
-    `<!-- 角色可发送给用户的图片。若场景需要，可在回复开头单独一行输出 [img:类别/图片名]。类别和图片名必须与下列完全一致，只挑选最合适的一张输出，不要自己编造，场景不需要就不要发。格式示例：[img:${example}] -->`,
+    `<!-- ${characterName}可发送给用户的图片。若场景需要，可在回复开头单独一行输出 [img:类别/图片名]。类别和图片名必须与下列完全一致，只挑选最合适的一张输出，不要自己编造，场景不需要就不要发。格式示例：[img:${example}] -->`,
     '',
   ];
   lib.forEach((c, i) => {

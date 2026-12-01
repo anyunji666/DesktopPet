@@ -253,7 +253,7 @@ function buildFinancialBlock(characterName, history) {
   if (!hasChar && !hasUser) return '';
 
   // 这条说明是角色花钱的依据，跟着 character_finance 一起走
-  const guide = '你所扮演角色的财产状况。角色的行为消费要根据“直接可用账户资金”来';
+  const guide = `${characterName}的财产状况。设计/扮演${characterName}的消费行为要根据“直接可用账户资金”来`;
 
   const parts = [];
   if (hasChar) parts.push(`<character_finance character="${characterName}">\n<!-- ${guide} -->\n${describeParty(data.character, cur)}\n</character_finance>`);
