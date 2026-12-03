@@ -11,6 +11,7 @@ const { state } = require('../state');
 const { getTtsConfig, saveTtsConfig, normalizeProviders, normalizeVoice, speakerNameMap } = require('./config');
 const { prepareSpeechText, splitSpeechSegments } = require('./text-clean');
 const { loadChatHistory, saveChatVoice } = require('../chat-store');
+const { getChatMode } = require('../chat-mode');
 const { readCloneAudioDataURL } = require('./clone-store');
 const { EDGE_VOICES, MIMO_PRESET_VOICES, DOUBAO_RESOURCE_IDS } = require('./presets');
 const doubaoVoicesStore = require('./doubao-voices-store');
@@ -130,12 +131,13 @@ function persistVoice(characterName, msgTs, clips) {
 // reply：带逐句语气的正文原文（每个「」开头的【语气】由 splitSpeechSegments 拆成各段自己的 tone，每段请求带自己那一条；
 //   气泡 / 聊天记录用的是摘掉语气后的正文，见 chat-turn.js）
 // msgTs：这条 AI 消息在聊天记录里的 ts，合成好的语音按它缓存；缺省（null）只播放、不缓存
-// 多角色语音：回复里其他角色的台词由模型用 `角色名：「对话」` 标注（提示词见 llm.js 的 buildSpeakerRule），
-//   splitSpeechSegments 按全部角色名把每段的 speaker 拆出来，这里再按 speaker 取各角色自己的
-//   TTS 配置分段合成——同一回合的语音可以来自不同服务商/音色，播放/缓存流程不变。
-//   没标注的段落默认当前角色；说话者没配置语音（off）的段落整段不读（用别人的音色读更违和，
-//   想读就在角色与音色设置里给那个角色配一个）。称呼可以是角色名或别名（persona.json 的 aliases）。
-//   当前角色自己没配语音、但回复里有别的角色配了语音的台词，那些台词照常朗读
+// 多角色语音（故事模式）：回复里其他角色的台词由模型用 `角色名：「对话」` 标注（提示词见 llm.js 的 buildSpeakerRule），
+//   splitSpeechSegments 按 <special_roles> 名单（配置了语音的角色）把每段的 speaker 拆出来，这里再按 speaker 取
+//   各角色自己的 TTS 配置分段合成——同一回合的语音可以来自不同服务商/音色，播放/缓存流程不变。
+//   没标注的段落默认当前角色；名单外的称呼（自由取名的路人等）整段不读。
+//   称呼可以是角色名或别名（persona.json 的 aliases）。当前角色自己没配语音、但回复里有名单内别的角色的台词，
+//   那些台词照常朗读
+// 网聊模式：没有名单，整条回复都算当前角色说的，所有「对话」都用当前角色的配置（没配语音就整条不读）
 async function speakReply(characterName, reply, msgTs = null) {
   let ctrl = null;
   try {
@@ -146,15 +148,21 @@ async function speakReply(characterName, reply, msgTs = null) {
     const segments = splitSpeechSegments(reply, speakerNameMap());
     if (!segments.length) return;
 
+    // 网聊模式没有名单（提示词里就没有 <special_roles>、也不要求说话者标注）：整条回复都是当前这一角色说的，
+    // 所以所有「对话」一律用它自己的音色，模型偶尔写的前缀直接忽略；没配置语音（off）就整条不读
+    const chatOnly = getChatMode(characterName) === 'chat';
+    const selfCfg = chatOnly ? getTtsConfig(characterName) : null;
+
     // 每段按说话者解析各自的 TTS 配置（带缓存，同一说话者只取一次）
     const cfgCache = new Map();
     const SILENT_CFG = { voice: { provider: 'off' } };
-    // 发不发给语音合成提供方只看 <special_roles> 名单：
+    // 故事模式：发不发给语音合成提供方只看 <special_roles> 名单：
     //   · 名单内（speaker 是角色名，别名在解析时已还原成角色名）→ 用该角色自己的音色发送
     //   · 名单外（模型自由取名的 路人 / 店员 / 阿远 等一切认不出来的称呼）→ 不发送
     // 没写标注的段落 speaker 为空，仍算当前角色（兼容模型漏标）；当前角色没配语音就是 off，同样不发送。
     // 名单为空 = 谁都没配语音，此时连当前角色都是 off，整条回复一句都不发（下面 some() 直接 return）
     const cfgFor = (seg) => {
+      if (chatOnly) return selfCfg;
       if (seg.unknownSpeaker) return SILENT_CFG; // 名单外：一律不发送
       const name = seg.speaker || characterName;
       if (!cfgCache.has(name)) cfgCache.set(name, getTtsConfig(name));
@@ -166,11 +174,13 @@ async function speakReply(characterName, reply, msgTs = null) {
     // === 路由日志 ===
     // 路由日志：看每句台词交给了谁 / 哪家服务商；名单外的称呼也打出来，方便排查"该读的没读"
     console.log('[pet] 语音路由:', segments.map((seg, i) => {
-      const who = seg.speaker || seg.unknownLabel || characterName;
+      const who = chatOnly ? characterName : (seg.speaker || seg.unknownLabel || characterName);
       return `#${i + 1} ${who}→${cfgFor(seg).voice.provider}`;
     }).join('  '));
-    for (const seg of segments) {
-      if (seg.unknownSpeaker) console.warn(`[pet] 「」前的"${seg.unknownLabel}："不在角色名单里，这句不朗读（如果这是某个角色，请在角色资料里给它加别名）`);
+    if (!chatOnly) {
+      for (const seg of segments) {
+        if (seg.unknownSpeaker) console.warn(`[pet] 「」前的"${seg.unknownLabel}："不在角色名单里，这句不朗读（如果这是某个角色，请在角色资料里给它加别名）`);
+      }
     }
 
     // === 取消在途的旧合成，起一批新的 ===
