@@ -1,8 +1,11 @@
 /* ---------- 聊天记录窗口样式（history.html 引用）---------- */
 /* 霞鹜文楷 LXGW WenKai（SIL OFL 1.1，可随应用一起分发）：聊天记录的两个气泡都用它。
    字体文件在 public/fonts/，由本地静态服务器提供（server.js 里补了字体格式的 MIME）。
-   用 WOFF2（TTF 无损压缩，约 8MB → 3 成体积），Chromium 原生支持，解析也比 TTF 快。
-   font-display: swap：字体还没解析完时先按后备字体显示，不会白屏等字体 */
+   为什么不再出现"换字体/刷新"的闪动：
+   1) history.html 里加了 <link rel="preload" as="font">，页面一解析就开始取字体，比等 CSS 解析完再取更早；
+   2) 气泡内容不是一有数据就画，history/messages.js 里会先等 document.fonts.load() 完成再渲染，
+      所以不会出现"先用雅黑画一遍、字体好了再整体换字"的跳动；
+   3) font-display: swap 只作兜底（万一字体读取失败，直接按后备字体显示，不会白屏等） */
 @font-face {
   font-family: "LXGW WenKai";
   src: url("./fonts/LXGWWenKai-Regular.woff2") format("woff2");

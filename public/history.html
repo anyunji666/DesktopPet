@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <title>聊天记录</title>
+<!-- 正文字体（霞鹜文楷）提前开始加载：比等 history.css 解析完再发现 @font-face 更早，
+     配合 history/messages.js 里"等字体就绪再渲染"，打开窗口时不会先出现雅黑再换成文楷 -->
+<link rel="preload" href="./fonts/LXGWWenKai-Regular.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="./history.css" />
 </head>
 <body>
