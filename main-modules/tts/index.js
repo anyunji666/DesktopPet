@@ -8,7 +8,7 @@
 // （静音、压低舞蹈音乐等沿用台词语音的逻辑）。同时按这条 AI 消息的 ts 把整回合语音缓存到磁盘（chat-store 的 saveChatVoice），
 // 聊天记录窗口双击气泡可以重听；消息被删时语音跟着删，编辑不影响（ts 不变）。
 const { state } = require('../state');
-const { getTtsConfig, saveTtsConfig, normalizeProviders, normalizeVoice, speakerNameMap, COMMON_SPEAKER } = require('./config');
+const { getTtsConfig, saveTtsConfig, normalizeProviders, normalizeVoice, speakerNameMap } = require('./config');
 const { prepareSpeechText, splitSpeechSegments } = require('./text-clean');
 const { loadChatHistory, saveChatVoice } = require('../chat-store');
 const { readCloneAudioDataURL } = require('./clone-store');
@@ -142,30 +142,35 @@ async function speakReply(characterName, reply, msgTs = null) {
     // === 前置判断：拆段 + 解析每个说话者的 TTS 配置 ===
     // 只有当前展示的角色才开口（聊天记录窗口里和非当前角色聊天时，宠物不该用别人的声音说话）
     if (currentCharacterName() !== characterName) return;
-    // 说话者识别表 = 全部角色的名字 + 别名（不限已配置语音的，路由时再各自判断）
+    // 说话者识别表 = <special_roles> 名单（配置了语音的角色）的名字 + 别名；名单外的称呼一律认不出
     const segments = splitSpeechSegments(reply, speakerNameMap());
     if (!segments.length) return;
 
     // 每段按说话者解析各自的 TTS 配置（带缓存，同一说话者只取一次）
     const cfgCache = new Map();
     const SILENT_CFG = { voice: { provider: 'off' } };
-    const cfgFor = (speaker) => {
-      if (speaker === COMMON_SPEAKER) return SILENT_CFG; // 普通角色（名单外的人物、用户扮演的角色）：不朗读
-      const name = speaker || characterName;
+    // 发不发给语音合成提供方只看 <special_roles> 名单：
+    //   · 名单内（speaker 是角色名，别名在解析时已还原成角色名）→ 用该角色自己的音色发送
+    //   · 名单外（模型自由取名的 路人 / 店员 / 阿远 等一切认不出来的称呼）→ 不发送
+    // 没写标注的段落 speaker 为空，仍算当前角色（兼容模型漏标）；当前角色没配语音就是 off，同样不发送。
+    // 名单为空 = 谁都没配语音，此时连当前角色都是 off，整条回复一句都不发（下面 some() 直接 return）
+    const cfgFor = (seg) => {
+      if (seg.unknownSpeaker) return SILENT_CFG; // 名单外：一律不发送
+      const name = seg.speaker || characterName;
       if (!cfgCache.has(name)) cfgCache.set(name, getTtsConfig(name));
       return cfgCache.get(name);
     };
     // 没有任何一段能发给 TTS（当前角色和各说话者都没配置语音）就不动现有的播放
-    if (!segments.some((seg) => cfgFor(seg.speaker).voice.provider !== 'off')) return;
+    if (!segments.some((seg) => cfgFor(seg).voice.provider !== 'off')) return;
 
     // === 路由日志 ===
-    // 路由日志：看每句台词交给了谁 / 哪家服务商；认不出的"某某："也提示一下，方便排查别名没配的情况
+    // 路由日志：看每句台词交给了谁 / 哪家服务商；名单外的称呼也打出来，方便排查"该读的没读"
     console.log('[pet] 语音路由:', segments.map((seg, i) => {
-      const who = seg.speaker === COMMON_SPEAKER ? '普通角色' : seg.speaker || characterName;
-      return `#${i + 1} ${who}→${cfgFor(seg.speaker).voice.provider}`;
+      const who = seg.speaker || seg.unknownLabel || characterName;
+      return `#${i + 1} ${who}→${cfgFor(seg).voice.provider}`;
     }).join('  '));
     for (const seg of segments) {
-      if (seg.unknownLabel) console.warn(`[pet] 「」前的"${seg.unknownLabel}："不是已知角色名/别名，按当前角色 ${characterName} 朗读（如果这是某个角色，请在角色资料里给它加别名）`);
+      if (seg.unknownSpeaker) console.warn(`[pet] 「」前的"${seg.unknownLabel}："不在角色名单里，这句不朗读（如果这是某个角色，请在角色资料里给它加别名）`);
     }
 
     // === 取消在途的旧合成，起一批新的 ===
@@ -182,7 +187,7 @@ async function speakReply(characterName, reply, msgTs = null) {
       while (!ctrl.signal.aborted) {
         const i = next++;
         if (i >= segments.length) return;
-        const segCfg = cfgFor(segments[i].speaker);
+        const segCfg = cfgFor(segments[i]);
         if (segCfg.voice.provider === 'off') continue; // 说话者没配置语音：跳过（results[i] 保持 null，走既有的"失败跳过"路径）
         try {
           results[i] = await synthesizeSegment(segCfg, segments[i].text, ctrl.signal, segments[i].tone);

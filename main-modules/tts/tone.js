@@ -6,7 +6,7 @@
 //   · MiMo：user 消息（官方"自然语言控制"，内容不会被念出来）
 // Edge 没有语气能力，"不朗读"用不上 —— 这两种情况既不在提示词里要求，也不做摘除，避免误伤正文。
 // 解析本身（拆出每段的 tone、摘除正文里的语气）在 text-clean.js：splitSpeechSegments / stripQuoteTones；
-// 要求 LLM 写语气的提示词在 llm.js 的 OUTPUT_RULES_TONE（没开语气则发 OUTPUT_RULES_PLAIN）。
+// 要求 LLM 写语气的提示词在 llm.js 的 TONE_RULE / TONE_RULE_MULTI（没开语气则整段不发）。
 const { getTtsConfig, voiceCharacterNames, speakerNameMap } = require('./config');
 const { stripQuoteTones, stripSpeakerPrefixes } = require('./text-clean');
 
@@ -27,7 +27,7 @@ function stripTones(characterName, reply) {
   return toneEnabled(characterName) ? stripQuoteTones(raw) : raw;
 }
 
-// 摘掉「」前面的说话者前缀（`Saber：` / `普通角色：`），只给气泡 / 聊天记录窗口显示用，不影响存档和回传给模型的历史
+// 摘掉「」前面的说话者前缀（`Saber：`，名单内的称呼才摘；名单外的保留），只给气泡 / 聊天记录窗口显示用，不影响存档和回传给模型的历史
 function stripSpeakers(reply) {
   return stripSpeakerPrefixes(typeof reply === 'string' ? reply : '', speakerNameMap());
 }

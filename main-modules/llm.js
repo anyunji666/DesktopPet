@@ -7,7 +7,7 @@ const { buildFinancialBlock } = require('./assets');
 const { buildOutfitBlock } = require('./outfits');
 const { buildImageLibraryBlock } = require('./image-library');
 const { toneEnabled } = require('./tts/tone');
-const { getSpecialRoles, anyVoiceConfigured, COMMON_LABEL } = require('./tts/config');
+const { getSpecialRoles } = require('./tts/config');
 const { flattenChatHistory, overviewHeading, smallSummaryHeading } = require('./history-flatten');
 const { SMALL_SUMMARY_TARGET_CHARS, OVERVIEW_TARGET_CHARS } = require('./summary-config');
 const { buildFestivalBlock } = require('./holiday');
@@ -180,13 +180,19 @@ const INPUT_NOTE = `## **用户的输入说明**
 - 用户单独输入“。。。”等无意义内容，表示用户没有给出他所扮演角色的行为动作，你继续扮演其他角色推进故事`;
 
 // 固定拼在模板末尾的说明段落（不受用户配置影响，硬编码）
-// 输出规则有两个完整版本，按当前角色的语音服务商二选一发送（见 buildPromptText），每次只发其中一版：
-//   · OUTPUT_RULES_PLAIN —— 没有语气指令（Edge / 不朗读）：不提语气，示例不带【语气】
-//   · OUTPUT_RULES_TONE  —— 有语气指令（豆包 / MiMo）：要求每个「」里面、台词前面写一句【语气】，所有带「对话」的例子也都带语气
+// 故事模式的输出规则按当前角色的语音服务商二选一发送（见 buildPromptText），每次只发其中一版：
+//   · PLAIN —— 没有语气指令（Edge / 不朗读）：不提语气，示例不带【语气】
+//   · TONE  —— 有语气指令（豆包 / MiMo）：要求「」里面、台词前面写一句【语气】，所有带「对话」的例子也都带语气
 // 两版除语气相关的句子 / 标注外保持一致（同一个示例场景、同一套示例台词），改规则时两边同步改，
 // 否则换个服务商行为就变了；两版后面都接同一个 SUMMARY_FOOTER（摘要模块），
 // 保证提示词里的先后顺序和模型实际输出的顺序一致：正文 → <story_overview> 摘要块。
-const OUTPUT_RULES_PLAIN = `## **必须遵守的强制性输出规则**
+// 规则拆成 HEAD（内容 / 字数 / 符号 / 标点）+ TAIL（语气描述 / 格式示例）两段，因为多角色语音时
+// buildSpeakerRule 要插在 TAIL 前面：先让模型学会"这句是谁在说"，再要求"怎么说"；格式示例最后收尾。
+// 两版共用同一个"说话者标注"规则（buildSpeakerRule）和同一份 <special_roles> 名单：
+//   · 名单内（配了语音的角色）写真实文件夹名，这类台词才发给语音合成；
+//   · 名单外自由发挥，台词不发送。
+// 唯一差别是 TONE 版多一条"名单角色要写【语气】"，以及示例里多那对【】。
+const OUTPUT_RULES_PLAIN_HEAD = `## **必须遵守的强制性输出规则**
 
 - **内容要求：** 
   - 没有收到用户的元指令时，不用旁白评价角色的行为
@@ -206,9 +212,12 @@ const OUTPUT_RULES_PLAIN = `## **必须遵守的强制性输出规则**
   - 句末拖长音：「不要嘛～」
   - 句末重音：「什么！」
   - 疑问/质疑：「是这样吗？」
-- 格式示例：雨还没停，小林把伞收好，踮着脚抖了抖伞尖的水，回头对阿远笑了一下。「等很久了吧？」*我鞋都跑湿了*「走吧，路上慢慢说。」`;
+`;
 
-const OUTPUT_RULES_TONE = `## **必须遵守的强制性输出规则**
+// 格式示例单独成段：多角色语音时排在"说话者标注"之后（见 buildPromptText 的 footerParts）
+const OUTPUT_RULES_PLAIN_EXAMPLE = `- 格式示例：雨还没停，小林把伞收好，踮着脚抖了抖伞尖的水，回头对阿远笑了一下。「等很久了吧？」*我鞋都跑湿了*「走吧，路上慢慢说。」`;
+
+const OUTPUT_RULES_TONE_HEAD = `## **必须遵守的强制性输出规则**
 
 - **内容要求：** 
   - 没有收到用户的元指令时，不用旁白评价角色的行为
@@ -228,23 +237,52 @@ const OUTPUT_RULES_TONE = `## **必须遵守的强制性输出规则**
   - 句末拖长音：「【撒娇软糯，尾音拖长】不要嘛～」
   - 句末重音：「【震惊拔高，语气急促】什么！」
   - 疑问/质疑：「【将信将疑，语调上扬】是这样吗？」
-- **语气描述：** 每个「对话」里面、台词的第一个字之前，先用【】包裹写一句该对话的语气指导，不超过 20 字。要写成有画面感的具体描述，包含情绪和说话状态。每句只写它自己的语气，前后两句情绪有变化就要写出变化。【】只能写在「」里面、台词之前，其他地方不要使用
-- 格式示例：雨还没停，小林把伞收好，踮着脚抖了抖伞尖的水，回头对阿远笑了一下。「【气息未匀，笑意轻快】等很久了吧？」*我鞋都跑湿了*「【脚步放慢，语气柔和】走吧，路上慢慢说。」`;
+`;
 
-// 多角色语音的"说话者标注"规则：至少有一个角色配置了语音时，追加到输出规则后面（见 buildPromptText 的 footerParts）。
+// 语气描述规则：单角色（没配多角色语音）时每个「对话」都要写；多角色时只要求「<special_roles> 名单角色」的「对话」写——
+// 名单之外的台词不发送语音合成，不需要语气，模型也不用替群演额外生成【】（见 footerParts 里的拼装）
+const TONE_RULE = `- **语气描述：** 每个「对话」里面、台词的第一个字之前，先用【】包裹写一句该对话的语气指导，不超过 20 字。要写成有画面感的具体描述，包含情绪和说话状态。每句只写它自己的语气，前后两句情绪有变化就要写出变化。【】只能写在「」里面、台词之前，其他地方不要使用`;
+const TONE_RULE_MULTI = `- **语气描述：** 每个<special_roles>名单角色的「对话」里面、台词的第一个字之前，先用【】包裹写一句该对话的语气指导，不超过 20 字。要写成有画面感的具体描述，包含情绪和说话状态。每句只写它自己的语气，前后两句情绪有变化就要写出变化。【】只能写在「」里面、台词之前，其他地方不要使用`;
+
+// 格式示例单独成段，排在语气描述之后收尾。这一版是单角色用的（没有说话者前缀）；
+// 多角色语音时换成 buildSpeakerExample，示例里带上 `角色名：` 前缀
+const OUTPUT_RULES_TONE_EXAMPLE = `- 格式示例：雨还没停，小林把伞收好，踮着脚抖了抖伞尖的水，回头对阿远笑了一下。「【气息未匀，笑意轻快】等很久了吧？」*我鞋都跑湿了*「【脚步放慢，语气柔和】走吧，路上慢慢说。」`;
+
+// 多角色语音的"说话者标注"规则：<special_roles> 名单不为空时，插在输出规则的通用要求之后、
+// 语气描述和格式示例之前（见 buildPromptText 的 footerParts）——先教"这句是谁在说"，再教"怎么说"。
+// TONE / PLAIN 两版共用这一条（有语气词 / 没语气词的差别只体现在 TONE_RULE 和示例的【】上）。
 // 要求模型给每句「对话」前面紧挨着写 `角色名：` 前缀，分两种：
-//   · <special_roles> 名单里的角色（名单含当前主角色在内的全部角色，不论是否配置了语音——
-//     没配置语音的角色台词同样要标注，朗读时才能按名字跳过，不会被当成主角色的台词用主角色的声音读）：写角色名原文
-//   · 名单之外的所有开口者（其他店员、群演、路人，以及用户扮演的角色）：统一写 COMMON_LABEL（普通角色），整句不朗读
-// 前缀会留在正文里（气泡 / 聊天记录显示时再摘掉），朗读时由 text-clean.js 的 splitSpeechSegments 拆出来、
-// tts/index.js 据此路由到该角色自己的音色。没有前缀的台词解析时仍默认当前主角色（兼容模型漏标）。
-// 例子里用当前扮演的角色名做实例（名单必定含当前主角色），模型照着名单里的真实名字写前缀，比写个可能不在名单里的示例名更稳
-function buildSpeakerRule(exampleName) {
-  const example = exampleName || '角色名';
+//   · <special_roles> 名单里的角色（= 配置了语音的角色）：写角色名原文，这类台词带语气词、按各自音色合成
+//   · 名单之外的开口者（没配语音的角色、其他店员、群演、路人，以及用户扮演的角色）：
+//     自由发挥，有名字写名字、有职务写职务（`路人：` / `店员：` / `阿远：`），不要求叫什么。
+//     这类台词不写语气词、不发送语音合成（text-clean.js 的 unknownSpeaker → tts/index.js 不发），
+//     所以名字只影响气泡里显示谁在说
+// 前缀会留在正文里（存档 / 回传模型都带），只在气泡 / 聊天记录显示时摘掉；
+// 朗读时由 text-clean.js 的 splitSpeechSegments 拆出来、tts/index.js 按名单决定发给哪个音色。
+// 没有前缀的台词解析时仍默认当前主角色（兼容模型漏标）。
+function buildSpeakerRule() {
   return `- **说话者标注：** 每句「对话」前面都必须紧挨着写上说话者的\`角色名：\`。分两种：
-  - <special_roles>名单中的角色：只写名单里的角色名原文，不要写别名，不要加括号、"说道"等其他字。格式示例：${example}：「【平静，带点关切】这个给你，别嫌弃呀」
-  - 其他群员、路人以及用户所扮演的角色：前面统一写\`${COMMON_LABEL}：\`。即使这个人物有资料设定，只要不属于<special_roles>都写\`${COMMON_LABEL}：\`
+  - <special_roles>名单中的角色：只写名单里的角色名原文，不要写别名，不要加括号、"说道"等其他字
+  - 不在<special_roles>名单中的角色：自由发挥，有名字写名字，有职务写职务
 - 一句「对话」只能是一个角色说的，不要把两个角色的话写进同一个「」里`;
+}
+
+// 多角色语音的格式示例：和上面单角色那版是同一个示例场景，但每句「对话」都带上说话者前缀——
+// 紧挨着"说话者标注"规则，示例里不演示前缀的话模型很容易只照着示例漏标。
+// 排版一行一件事（叙述 / 带前缀的台词 / 内心独白各占一行），让模型看清 `角色名：` 是紧贴在「」前面的；
+// 前两句用名单内角色的名字（通常就是当前角色）示范名单内的写法，最后一句用名单外的 `阿远` 示范
+// 自由取名（且不带【语气】，和 TONE_RULE_MULTI 一致）。
+// tone = true 时名单角色的台词前再带【语气】，false 时和 PLAIN 版对应
+function buildSpeakerExample(exampleName, tone) {
+  const who = exampleName || '角色名';
+  const t1 = tone ? '【气息未匀，笑意轻快】' : '';
+  const t2 = tone ? '【脚步放慢，语气柔和】' : '';
+  return `- 格式示例：
+雨还没停，${who}把伞收好，踮着脚抖了抖伞尖的水，回头对阿远笑了一下。
+${who}：「${t1}等很久了吧？」
+*我鞋都跑湿了*
+${who}：「${t2}走吧，路上慢慢说。」
+阿远：「好的，谢谢你过来。」`;
 }
 
 // ---------- 网聊模式（和角色聊天，不编故事）专用的提示词段落 ----------
@@ -412,8 +450,8 @@ function buildOverviewPrompt(prevOverview, prevCoveredLabel, items, tooLong = fa
 }
 
 // 按“酒馆式”单块模板拼装整份 prompt：
-// 固定前缀按“变化越少越靠前”排：用户自定义前置文本（仅故事模式）+ <story_background> + <user_persona> + <character_card>
-//   + <image_library> + <special_roles> + <character_outfit> + 财产状况 + <memory_index>
+// 固定前缀按“变化越少越靠前”排：用户自定义前置文本（仅故事模式）+ <story_background> + <user_persona> + <special_roles>
+//   + <character_card> + <image_library> + <character_outfit> + 财产状况 + <memory_index>
 // --- 可变部分（<chat_history> + <user_input>）
 // --- 尾部固定说明（用户输入说明 + 必须遵守的强制性输出规则，两段都紧跟在最新内容后面，强化权重）
 //
@@ -433,9 +471,10 @@ function buildPromptText(characterName, history, text) {
   // 固定内容（前缀/世界背景/角色卡/用户设定/输出说明）全部前置且逐字节不变，聊天历史/本轮输入这些每次都在变的内容后置，
   // 这样发给 DeepSeek / Gemini 这类"自动前缀缓存"的 API 时，前面这一大段固定前缀才能被复用命中、省 token。
   const parts = [];
-  // === 固定前缀（一）：前置文本 / 世界背景 / 你的资料 / 角色设定 ===
-  // 固定前缀内部按“变化越少越靠前”排：手改设定才变的（前置词/世界背景/你的资料/角色设定）在最前，
-  // 其次是很久才动一次的（图库清单/语音名单），最易变的（穿搭/财产/记忆索引）压到最后——
+  // === 固定前缀（一）：前置文本 / 世界背景 / 你的资料 / 语音名单 / 角色设定 ===
+  // 固定前缀内部按“变化越少越靠前”排：手改设定才变的（前置词/世界背景/你的资料/语音名单/角色设定）在最前，
+  // 其次是很久才动一次的（图库清单），最易变的（穿搭/财产/记忆索引）压到最后——
+  // 语音名单本身也“很久才动一次”，但按语义压在角色卡前面：先给“有哪些角色、各叫什么”，再读当前角色的详细设定。
   // 前缀缓存是逐 token 比对，越靠后的块变了，前面能命中的部分越多。
   // 网聊模式不发用户的前置设定词（那是给故事模式设定 AI 身份用的）
   // 有前置文本才发它和分隔线，否则 prompt 开头是一根孤零零的 `---`（网聊模式永远没有前置文本，故直接以你的资料 / 角色卡开头）
@@ -451,6 +490,25 @@ function buildPromptText(characterName, history, text) {
   if (readerInfo.trim()) {
     parts.push(`<user_persona>\n<!-- 用户所扮演的角色设定资料 -->\n${readerInfo.trim()}\n</user_persona>`);
   }
+  // 多角色语音名单 <special_roles>：配置了语音的角色（见 tts/config.js 的 getSpecialRoles），带别名
+  // （只有增删角色 / 改别名 / 改语音配置才会变，是固定前缀里最不容易变的块之一）。
+  // 这份名单是"发不发给语音合成"的唯一依据：名单内 → 要求写语气词、按它自己的音色发送；
+  // 名单外（包括没配语音的角色、群演、路人、用户扮演的角色）→ 不要求语气词、不发送。
+  // 名单只用来让模型标注说话者时对照角色名，不代表这些角色一定出现在当前故事里。
+  // 排在 <character_card> 前面：先交代“有哪些角色、各叫什么”，再读当前角色的详细设定与图库，模型对名单的对照更清楚。
+  // 名单为空 = 谁都没配语音（连当前角色也是 off）：不发这个块、不发标注规则，整条回复也不会有任何一句发给语音合成。
+  // 网聊模式只扮演当前这一个角色，同样不需要多角色说话者标注（不发 <special_roles>，也不追加 buildSpeakerRule）；
+  // 没有前缀的台词解析时归属当前角色，当前角色没配语音就自然不发送。
+  const specialRoles = chat ? [] : getSpecialRoles(); // 名单 = 配置了语音的角色；网聊模式只扮演一个角色，不需要
+  // 有配置过语音就一定有名单（反之名单为空 = 谁都没配语音，包括当前角色，一条台词都不会发给语音合成）
+  const speakerMode = specialRoles.length > 0;
+  if (specialRoles.length) {
+    // 键值式排版：`角色名：Saber ；别名：阿尔托莉雅、Saber酱`（没别名就是 `角色名：TohsakaRin ；`），
+    // 模型输出的说话者前缀 `Saber：`/`Saber:` 由 text-clean.js 的 COLON_TAIL_RE 全角半角冒号都认，
+    // 名单块本身只给模型看、没有代码反向解析它
+    const lines = specialRoles.map((c) => (c.aliases.length ? `角色名：${c.name} ；别名：${c.aliases.join('、')}` : `角色名：${c.name} ；`));
+    parts.push(`<special_roles>\n<!-- 有语音设定的角色名单。名单只用来对照角色名，不代表这些角色一定出现在当前故事里。 -->\n${lines.join('\n')}\n</special_roles>`);
+  }
   // 用户没填角色资料就不发这一段
   if (characterCard.trim()) {
     const cardNote = chat
@@ -458,26 +516,12 @@ function buildPromptText(characterName, history, text) {
       : '你所 设计/扮演 角色的设定资料';
     parts.push(`<character_card>\n<!-- ${cardNote} -->\n${characterCard}\n</character_card>`);
   }
-  // === 固定前缀（二）：图库清单 / 多角色名单 / 穿搭 / 财产 / 记忆索引 ===
+  // === 固定前缀（二）：图库清单 / 穿搭 / 财产 / 记忆索引 ===
   // 角色图库清单（Character/<角色>/images/ 现扫生成，子文件夹名 = 类别）：模型可在回复开头用 [img:类别/图片名] 发一张图。
   // 紧跟角色设定（“这个角色有哪些图”属于角色资料）；没有 images/ 文件夹或里面没有图片就不发这一段；
   // 两种模式都发；只有增删图片才会变
   const imageLibraryBlock = buildImageLibraryBlock(characterName);
   if (imageLibraryBlock) parts.push(imageLibraryBlock);
-  // 多角色语音名单 <special_roles>：全部有专属设定的角色（含当前主角色），带别名（只有增删角色 / 改别名才会变，
-  // 是固定前缀里最不容易变的块之一）。名单只用来让模型标注说话者时对照角色名，不代表这些角色一定出现在当前故事里。
-  // 至少有一个角色配置了语音才发，同时输出规则里会追加 buildSpeakerRule（见下面 footerParts）；
-  // 朗读时据此把台词路由到各自的音色，没配置语音的角色台词整句跳过
-  // 网聊模式只扮演当前这一个角色，不需要多角色说话者标注（不发 <special_roles>，也不追加 buildSpeakerRule）；没有前缀的台词朗读时默认就是当前角色
-  const speakerMode = !chat && anyVoiceConfigured(); // 一个角色都没配语音就不用标注说话者
-  const specialRoles = speakerMode ? getSpecialRoles() : [];
-  if (specialRoles.length) {
-    // 键值式排版：`角色名：Saber ；别名：阿尔托莉雅、Saber酱`（没别名就是 `角色名：TohsakaRin ；`），
-    // 模型输出的说话者前缀 `Saber：`/`Saber:` 由 text-clean.js 的 COLON_TAIL_RE 全角半角冒号都认，
-    // 名单块本身只给模型看、没有代码反向解析它
-    const lines = specialRoles.map((c) => (c.aliases.length ? `角色名：${c.name} ；别名：${c.aliases.join('、')}` : `角色名：${c.name} ；`));
-    parts.push(`<special_roles>\n<!-- 有专属设定的角色名单。名单只用来对照角色名，不代表这些角色一定出现在当前故事里。 -->\n${lines.join('\n')}\n</special_roles>`);
-  }
   // 角色当前穿搭（角色服饰配置里设为"穿着中"的那套的描述）+ 块尾「衣橱里的其它套装」名称清单，没选就不发这一段；切换服饰那一轮前缀缓存失效一次
   const outfitBlock = chat ? '' : buildOutfitBlock(characterName); // 网聊模式不发服饰配置
   if (outfitBlock) parts.push(outfitBlock);
@@ -515,14 +559,26 @@ function buildPromptText(characterName, history, text) {
   // 输出规则挪到全篇末尾、紧跟在输入说明后面，让模型读完"这轮要看什么、怎么解读"之后
   // 立刻看到"必须怎么写"，强化权重；代价是这段固定内容不再享受前缀缓存（见上面 parts 顺序的注释），
   // 换来的是更贴近生成位置、更不容易被中间的长历史冲淡。
-  // 输出规则按当前角色的语音服务商二选一：支持语气指令（豆包 / MiMo）发 OUTPUT_RULES_TONE（要求每个「」里写【语气】），
-  // 否则发不提语气的 OUTPUT_RULES_PLAIN；后面都接摘要模块（和模型实际输出的顺序一致：正文 → 摘要块）。
+  // 输出规则按当前角色的语音服务商二选一：支持语气指令（豆包 / MiMo）发 TONE 版（要求「」里写【语气】），
+  // 否则发不提语气的 PLAIN 版；后面都接摘要模块（和模型实际输出的顺序一致：正文 → 摘要块）。
   // 语气开关的判定已含多角色场景（见 tone.js）：别的已配置语音的角色是豆包/MiMo 时也发语气版。
-  // 多角色语音：至少有一个角色配置了语音时再追加"说话者标注"规则，末尾仍是摘要模块
+  // 故事模式的规则按"通用要求 HEAD → 说话者标注 → 语气描述 → 格式示例"排：多角色时先让模型学会"这句是谁在说"，
+  // 再要求"怎么说"，格式示例最后收尾；网聊模式只扮演一个角色，规则仍是一整块常量（示例已含在里面）。
   const tone = toneEnabled(characterName);
-  const footerParts = [chat ? (tone ? OUTPUT_RULES_CHAT_TONE : OUTPUT_RULES_CHAT_PLAIN) : (tone ? OUTPUT_RULES_TONE : OUTPUT_RULES_PLAIN)];
-  if (speakerMode) footerParts.push(buildSpeakerRule(characterName));
-  if (!chat) footerParts.push(SUMMARY_FOOTER); // 网聊模式不要求每轮摘要块
+  const footerParts = [chat ? (tone ? OUTPUT_RULES_CHAT_TONE : OUTPUT_RULES_CHAT_PLAIN) : (tone ? OUTPUT_RULES_TONE_HEAD : OUTPUT_RULES_PLAIN_HEAD)];
+  if (speakerMode) footerParts.push(buildSpeakerRule());
+  if (!chat) {
+    if (tone) footerParts.push(speakerMode ? TONE_RULE_MULTI : TONE_RULE);
+    // 多角色时示例换成带说话者前缀的那版（示例必须和上面的规则一致，否则模型会照示例漏标）；
+    // 示例里的名单角色名取当前角色，当前角色没配语音（不在名单里）就退到名单第一个
+    if (speakerMode) {
+      const inList = specialRoles.some((r) => r.name === characterName);
+      footerParts.push(buildSpeakerExample(inList ? characterName : specialRoles[0].name, tone));
+    } else {
+      footerParts.push(tone ? OUTPUT_RULES_TONE_EXAMPLE : OUTPUT_RULES_PLAIN_EXAMPLE);
+    }
+    footerParts.push(SUMMARY_FOOTER); // 网聊模式不要求每轮摘要块
+  }
   parts.push(footerParts.join('\n'));
 
   return parts.join('\n\n');

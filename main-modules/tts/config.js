@@ -97,55 +97,48 @@ function saveTtsConfig(characterName, payload) {
   return { providers, voice };
 }
 
+// 配置了语音的全部角色名（= <special_roles> 名单里会有的人）：下面几个函数都从这一处取，
+// 保证"名单 / 识别表 / 发送判断"用的是同一份定义
+function voicedCharacterNames() {
+  return state.characters
+    .map((c) => (c && typeof c.name === 'string' ? c.name : null))
+    .filter((n) => n && getTtsConfig(n).voice.provider !== 'off');
+}
+
 // ---------- 多角色语音：除当前角色外、已配置语音的其他角色名单 ----------
-// 这些角色可能在同一个故事里开口（提示词据此生成 <voice_characters> 名单，要求模型给他们的
-// 「对话」写 `角色名：` 前缀），朗读时按名字把台词路由到各自的音色（见 tts/index.js）。
-// 语气开关（tone.js 的 toneEnabled）也用它判断"是否可能有别的角色需要语气指令"。
+// 这些角色可能在同一个故事里开口，语气开关（tone.js 的 toneEnabled）用它判断
+// "是否可能有别的角色需要语气指令"
 function voiceCharacterNames(selfName) {
-  return state.characters
-    .map((c) => (c && typeof c.name === 'string' ? c.name : null))
-    .filter((n) => n && n !== selfName && getTtsConfig(n).voice.provider !== 'off');
+  return voicedCharacterNames().filter((n) => n !== selfName);
 }
 
-// 普通角色：不在 <special_roles> 名单里的全部开口者（其他店员、群演、路人，以及用户扮演的角色，
-// 即使有资料设定也算）。提示词要求模型给他们的「对话」写 `普通角色：` 前缀，朗读时整句跳过。
-// 内部用这个特殊名字当 speaker，tts/index.js 据此直接判为不朗读
-const COMMON_LABEL = '普通角色';
-const COMMON_SPEAKER = '\u0000common';
-
-// 有专属设定的角色名单（给提示词的 <special_roles> 用）：全部角色（含当前主角色），带别名。
-// 名单只用来让模型标注说话者时对照角色名，不代表这些角色一定出现在当前故事里。
-// 没配置语音的角色也要进名单——要让模型给他们的台词也标上名字，朗读时才能按名字跳过，
-// 否则他们的台词没有前缀，会被当成当前角色的台词用当前角色的声音读出来
+// ---------- <special_roles> 名单 = 配置了语音的角色 ----------
+// 整条链路的唯一依据：名单内 = 要求模型写语气词 + 发送语音合成；名单外 = 不写语气 + 不发送。
+// 名单带别名（persona.json 的 aliases），模型标注时写角色名原文，别名只用于识别。
+// 名单只用来对照角色名，不代表这些角色一定出现在当前故事里；当前主角色没配语音时也不在名单里。
+// 没配置语音的角色不进名单：它们的台词由模型自由取名，识别成"名单外"，同样不发送（结果一致，还省了语气词）
 function getSpecialRoles() {
-  return state.characters
-    .map((c) => (c && typeof c.name === 'string' ? c.name : null))
-    .filter(Boolean)
-    .map((name) => {
-      let aliases = [];
-      try { aliases = readPersonaFile(name).aliases || []; } catch { /* 读不到别名就只用角色名 */ }
-      return { name, aliases };
-    });
+  return voicedCharacterNames().map((name) => {
+    let aliases = [];
+    try { aliases = readPersonaFile(name).aliases || []; } catch { /* 读不到别名就只用角色名 */ }
+    return { name, aliases };
+  });
 }
 
-// 全部角色里（含当前角色）有没有谁配置了语音：一个都没有就没必要让模型标注说话者
-function anyVoiceConfigured() {
-  return state.characters.some((c) => c && typeof c.name === 'string' && getTtsConfig(c.name).voice.provider !== 'off');
-}
-
-// 说话者识别表：Map<称呼, 角色名>，称呼 = 角色名 + 该角色的全部别名（大小写不敏感，key 统一小写）。
-// 朗读时 text-clean.js 的 parseSpeakerPrefix 用它把「」前面的 `某某：` 认成具体角色；
+// 说话者识别表：Map<称呼, 角色名>，称呼 = 名单内角色的名字 + 别名（大小写不敏感，key 统一小写）。
+// 朗读时 text-clean.js 的 parseSpeakerPrefix 用它把「」前面的 `某某：` 认成名单内的角色；
+// 认不出来的一律当名单外的人物（不发送语音，见 tts/index.js；前缀只在显示时摘掉）——
+// 名单外没有"统称"这回事，模型写成 `路人：` / `店员：` / `阿远：` / `普通角色：` 全都一样处理。
 // 同一个称呼被多个角色占用时先到先得（角色名优先于别名，所以真名不会被别名抢走）
 function speakerNameMap() {
   const map = new Map();
-  const names = state.characters.map((c) => (c && typeof c.name === 'string' ? c.name : null)).filter(Boolean);
+  const names = voicedCharacterNames(); // 只认名单内的称呼：没配语音的角色按"名单外"处理
   for (const n of names) map.set(n.toLowerCase(), n);
   for (const n of names) {
     let aliases = [];
     try { aliases = readPersonaFile(n).aliases || []; } catch { /* ignore */ }
     for (const a of aliases) if (!map.has(a.toLowerCase())) map.set(a.toLowerCase(), n);
   }
-  if (!map.has(COMMON_LABEL)) map.set(COMMON_LABEL, COMMON_SPEAKER); // 有角色真叫"普通角色"时以角色为准
   return map;
 }
 
@@ -171,4 +164,4 @@ function resolveProvidersInput(input) {
   };
 }
 
-module.exports = { normalizeProviders, normalizeVoice, getTtsConfig, saveTtsConfig, maskProviders, resolveProvidersInput, voiceCharacterNames, getSpecialRoles, anyVoiceConfigured, speakerNameMap, COMMON_LABEL, COMMON_SPEAKER };
+module.exports = { normalizeProviders, normalizeVoice, getTtsConfig, saveTtsConfig, maskProviders, resolveProvidersInput, voiceCharacterNames, getSpecialRoles, speakerNameMap };

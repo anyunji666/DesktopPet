@@ -30,18 +30,25 @@ function parseQuoteTone(inner) {
 }
 
 // ---------- 多角色语音：「对话」前面紧挨着的说话者标注 ----------
-// 提示词约定：每句「对话」前面都写 `说话者：`（例：Saber：「……」）：<special_roles> 名单里的角色写角色名，
-// 名单外的全部开口者（其他店员、群演、路人、用户扮演的角色）统一写 `普通角色：`
-// （它在 speakerNameMap 里是特殊 speaker，朗读时整句跳过）。
-// 没有前缀的台词仍默认当前主角色。
+// 提示词约定：每句「对话」前面都写 `说话者：`（例：Saber：「……」）：<special_roles> 名单里的角色
+// （= 配置了语音的角色）写真实角色名；名单外的开口者（没配语音的角色、其他店员、群演、路人、用户扮演的角色）
+// 由模型自由取名（`路人：`、`店员：`、`阿远：`）。名单外没有统一的"普通角色"写法，
+// 任何对不上名单的称呼都是"名单外"，这类台词一律不发送合成（见 tts/index.js），所以名字认不出来没关系；
+// 说话者前缀（名单内外都算）只在显示时摘掉（气泡 / 聊天记录窗口，见 stripSpeakerPrefixes），
+// 存档和回传给模型的历史里原样保留——模型看到历史里带前缀，才会继续标注。
+// 没有前缀的台词仍归属当前主角色（当前角色没配语音就是 off，也就不会发送）。
 // 识别方式：取「」前面的文本，要求以冒号（全角/半角）结尾，去掉冒号和两侧的 markdown 星号 / 末尾括号注释
 // （`**Saber**：`、`Saber（阿尔托莉雅）：` 都认）后，看剩下的文本是不是"以某个已知称呼结尾"——
 // 前面允许同一行还有别的旁白（`*她回头看了一眼* Saber：「……」`、`凛叹了口气，Saber：「……」`），
 // 这样模型把说话者标注接在旁白后面也不会漏。称呼 = 角色名 + 别名，按长度从长到短比，避免"凛"抢了"远坂凛"。
 // 英文称呼要求前面不是字母数字（Karin 里的 rin 不算）。"Saber说道："这种称呼后面还有字的不认，当普通旁白。
 // knownNames：Map<称呼(小写), 角色名>（见 tts/config.js 的 speakerNameMap）；也兼容传角色名数组。
-// 返回 { speaker: 角色名|''，unknownLabel: 以冒号结尾但没认出来的"疑似名字"（只给日志用），
-//   prefixStart: 前缀在 textBeforeQuote 里的起始下标（没认出来是 -1；前缀 = 称呼 + 括号注释 + 冒号，到文本末尾）}
+// 返回 { speaker: 角色名|''，unknownLabel: 以冒号结尾但没对上名单的称呼，
+//   prefixStart: 前缀在 textBeforeQuote 里的起始下标（没有前缀是 -1；名单内外都算前缀）}
+// 名单外的称呼（模型自由取的 `路人：` / `店员：` / `阿远：`）：speaker 留空、unknownLabel 记下来，
+// prefixStart 指向"冒号前最后一个短词"（`他抬头看向阿远，阿远：` 只摘 `阿远：`，前面的旁白留着）。
+// "发不发给语音合成"只看 <special_roles> 名单（见 tts/index.js）：名单内按角色音色发，名单外一律不发。
+// 名单外反正不朗读，所以这里不用猜这个名字像不像人名 / 像不像旁白：以冒号结尾、对不上名单的就算名单外标注。
 const COLON_TAIL_RE = /[：:][\s*_]*$/;
 const PAREN_TAIL_RE = /[（(【\[][^）)】\]\n]{0,20}[）)】\]][\s*_]*$/;
 function toNameMap(knownNames) {
@@ -67,8 +74,11 @@ function parseSpeakerPrefix(textBeforeQuote, knownNames) {
     if (/[a-z0-9]/.test(label[0]) && before && /[a-z0-9]/.test(before)) continue;
     return { speaker: map.get(label), unknownLabel: '', prefixStart: t.length - label.length };
   }
+  // 名单外：对不上名单又确实以冒号结尾，就是名单外的人物（模型自由取名）。
+  // 称呼按"冒号前最后一个短词"算：显示时只摘这一段（`他抬头看向阿远，阿远：` → 摘 `阿远：`，旁白留着），
+  // 朗读时这段也不算进阅读时间线
   const cand = t.split(/[，。、,.!?！？…；;\s*_「」]+/).pop();
-  return { speaker: '', unknownLabel: cand && cand.length <= 12 ? cand : '', prefixStart: -1 };
+  return { speaker: '', unknownLabel: cand || t, prefixStart: cand ? t.length - cand.length : -1 };
 }
 
 // 摘掉正文里每个「」开头的语气描述，其余原样保留（气泡 / 聊天记录 / 回传给模型的历史都不该带语气）
@@ -80,7 +90,7 @@ function stripQuoteTones(raw) {
   });
 }
 
-// 摘掉「」前面的说话者前缀（`Saber：`、`普通角色：`，称呼要在 knownNames 里才认），只用于气泡 / 聊天记录窗口的显示。
+// 摘掉「」前面的说话者前缀（名单内的角色名、名单外的自由称呼都摘），只用于气泡 / 聊天记录窗口的显示。
 // 磁盘上的存档和回传给模型的历史保留前缀（模型看到历史里带前缀，才会继续标注说话者）。
 // `**Saber**：「」` 这种带星号的写法，连前缀两侧悬空的星号一起摘掉
 function stripSpeakerPrefixes(raw, knownNames) {
@@ -172,8 +182,12 @@ function narrationGapMs(narration) {
 // 朗读 AI 回复：按「」切成若干段，每段 { text, speaker, tone, gapBeforeMs }（按原文顺序）
 //   · text：这个「」清洗后的朗读文本；清洗后没有可读字符的「」（比如「……」）直接丢掉
 //   · speaker：这句台词的说话者角色名（「」前的 `称呼：` 前缀，称呼在 knownNames 里，别名会还原成角色名，见 parseSpeakerPrefix）；
-//     没标注 / 称呼对不上都是空串，由调用方默认成当前角色（unknownLabel 是没认出来的疑似称呼，仅供日志）。前缀本身留在正文里（气泡 / 聊天记录
-//     照样能看到谁说的），不算进朗读文本，也不计入停顿 / 阅读时间线（读者靠上下文就能看出谁在说话，不一定会读它）
+//     没标注 / 称呼对不上都是空串，由调用方默认成当前角色。前缀本身留在正文里（存档 / 回传模型都带，
+//     只在气泡 / 聊天记录显示时摘掉），不算进朗读文本，也不计入停顿 / 阅读时间线
+//   · unknownSpeaker：有冒号标注但称呼不在名单里（模型给名单外的人物自由取的名：路人 / 店员 / 阿远），
+//     调用方据此判为不发送语音（见 tts/index.js）；没标注的段落是 false，仍归属当前角色
+//     （当前角色没配语音时就是 off，同样不发送）
+//   · unknownLabel：名单外的称呼原文（日志用）
 //   · tone：这个「」开头的语气描述（没写则为空串），合成这一段时当语气指令用
 //   · readOffsetMs：阅读时间线上的位置 = 这个「」之前所有正文（旁白 / 独白 / 前面的台词）的有效字数 × READ_MS_PER_CHAR。
 //     播放端据此调度：读者读到这里时才起播，语音比阅读慢时读者早已读完中间的旁白，只需等最小气口，不再叠加旁白时长
@@ -204,6 +218,7 @@ function splitSpeechSegments(raw, knownNames) {
     segments.push({
       text,
       speaker,
+      unknownSpeaker: !speaker && !!unknownLabel, // 有冒号标注但没对上名单 = 名单外的人物
       unknownLabel,
       tone,
       gapBeforeMs: segments.length ? Math.max(GAP_MIN_MS, pendingGap) : 0,
