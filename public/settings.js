@@ -1,5 +1,5 @@
 // ---------- API 与全局设置页面（settings.html） ----------
-// 全局共用的配置都在这页：API 地址 / 密钥 / 模型、Prompt 前置文本、附加要求（故事模式 / 网聊模式各一份）、
+// 全局共用的配置都在这页：API 地址 / 密钥 / 模型、Prompt 前置文本与文风参照、附加要求（故事模式 / 网聊模式各一份）、
 // Gemini 轮询中转状态。只做表单读写与状态提示，落盘走 preload 暴露的 petAPI。
 // 全局作用域写法（和页面内联脚本一致）：顶层 const / 函数直接暴露，不额外包 IIFE。
 const $ = (id) => document.getElementById(id);
@@ -202,6 +202,7 @@ async function load() {
 
   const promptCfg = await window.petAPI.getPromptConfig();
   $('prompt_prefix').value = promptCfg.prefix || '';
+  $('prompt_style').value = promptCfg.styleRef || '';
 
   for (const [mode, f] of Object.entries(MEMORY_FIELDS)) {
     try {
@@ -243,6 +244,7 @@ $('save-btn').addEventListener('click', async () => {
     });
     await window.petAPI.savePromptConfig({
       prefix: $('prompt_prefix').value,
+      styleRef: $('prompt_style').value,
     });
     // 附加要求：没改动就不提交（避免覆盖设置窗口开着期间 AI 自动追加的内容，也不会在有角色等回复时被锁误拦）
     for (const [mode, f] of Object.entries(MEMORY_FIELDS)) {

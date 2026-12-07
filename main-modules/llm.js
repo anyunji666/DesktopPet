@@ -152,12 +152,15 @@ function deleteApiProfile(url) {
 }
 
 // ---------- Prompt 模板配置（存进 config.json 的 promptConfig 字段，全局生效，不区分角色） ----------
-// 目前只有用户自定义前置文本（只在故事模式的对话/小总结/剧情总览里发送，网聊模式一律不发）。
+// prefix    用户自定义前置文本：故事模式的对话 / 小总结 / 剧情总览里都发送，网聊模式一律不发。
+// styleRef  文风参照：只发给故事模式的正文对话（buildPromptText），小总结 / 剧情总览这类压缩任务不带，
+//           摘要要的是信息密度，带上文风样本反而容易把摘要写成小说腔。
 // "你的资料"已改为跟随角色（存在各角色的 persona.json 里），config.json 里残留的旧 promptConfig.readerInfo 不再读取。
 function getPromptConfig() {
   const cfg = loadConfig().promptConfig;
   return {
     prefix: (cfg && typeof cfg.prefix === 'string') ? cfg.prefix : '',
+    styleRef: (cfg && typeof cfg.styleRef === 'string') ? cfg.styleRef : '',
   };
 }
 
@@ -165,6 +168,7 @@ function savePromptConfig(patch) {
   const cur = getPromptConfig();
   const next = {
     prefix: typeof patch.prefix === 'string' ? patch.prefix : cur.prefix,
+    styleRef: typeof patch.styleRef === 'string' ? patch.styleRef : cur.styleRef,
   };
   updateConfig({ promptConfig: next });
   return next;
@@ -455,14 +459,14 @@ function buildOverviewPrompt(prevOverview, prevCoveredLabel, items, tooLong = fa
 // --- 可变部分（<chat_history> + <user_input>）
 // --- 尾部固定说明（用户输入说明 + 必须遵守的强制性输出规则，两段都紧跟在最新内容后面，强化权重）
 //
-// 网聊模式（chat-mode.js）下的差别：不发用户的前置文本、<story_background> 世界背景、<character_outfit> 服饰和财产状况这几段；
+// 网聊模式（chat-mode.js）下的差别：不发用户的前置文本、<style_reference> 文风参照、<story_background> 世界背景、<character_outfit> 服饰和财产状况这几段；
 // 历史不用每轮摘要（原文超过字数线再整体压成小总结）；用 <current_time> 现实时间代替故事时间的节日播报；不发用户的输入说明，输出规则换成对话版，
 // 输出规则后面也不接摘要模块。角色卡 / 附加要求的注释文案也换成对话版。
 function buildPromptText(characterName, history, text) {
   // === 取当前模式与素材 ===
   const mode = getChatMode(characterName);
   const chat = mode === 'chat';
-  const { prefix } = getPromptConfig();
+  const { prefix, styleRef } = getPromptConfig();
   const readerInfo = loadReaderInfo(characterName); // 你的资料：跟随角色
   const storyBackground = loadStoryBackground(characterName);
   const characterCard = loadPersona(characterName);
@@ -481,6 +485,12 @@ function buildPromptText(characterName, history, text) {
   if (!chat && prefix.trim()) {
     parts.push(prefix.trim());
     parts.push('---');
+  }
+  // 文风参照：贴着前置文本发（同属"手改设定才变"的块，放这里不影响前缀缓存的排列原则）。
+  // 用户贴进来的是一段文风样本而不是设定，所以单独包一层标签，注释里只说"学习写法、不照抄内容"。
+  // 没填就不发；网聊模式不发
+  if (!chat && styleRef.trim()) {
+    parts.push(`<style_reference>\n<!-- 正文输出时的文笔规范，学习用词、句式与描写密度，不要照抄其内容-->\n${styleRef.trim()}\n</style_reference>`);
   }
   // 世界背景没填就不发这一段；网聊模式不是写故事，不发世界背景
   if (!chat && storyBackground.trim()) {
