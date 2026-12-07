@@ -23,17 +23,19 @@ function updateMemoryCount(mode) {
   el.style.fontWeight = len > max ? 'bold' : '';
 }
 
-// 状态提示：非错误类文案 2 秒后自动清空；err 常驻，等用户下次操作再被覆盖
-let statusTimer = null;
-function setStatus(text, cls) {
-  const status = $('status');
+// 状态提示：分别挂在各区块自己的状态行上（API 设置 / Prompt 模板各一条）。
+// 非错误类文案 2 秒后自动清空；err 常驻，等用户下次操作再被覆盖
+const statusTimers = {};
+function setStatus(id, text, cls) {
+  const status = $(id);
+  if (!status) return;
   status.textContent = text || '';
-  status.className = cls || '';
-  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  status.className = 'status' + (cls ? ' ' + cls : '');
+  if (statusTimers[id]) { clearTimeout(statusTimers[id]); statusTimers[id] = null; }
   if (text && cls !== 'err') {
-    statusTimer = setTimeout(() => {
+    statusTimers[id] = setTimeout(() => {
       status.textContent = '';
-      status.className = '';
+      status.className = 'status';
     }, 2000);
   }
 }
@@ -53,6 +55,71 @@ function setMsg(id, text, cls) {
   }
 }
 const errText = (err) => (err && err.message ? err.message : String(err));
+
+// ---------- 未保存提示 ----------
+// API 设置 / Prompt 模板各记一份"改过、还没保存"的状态：标题旁边亮红点；关窗口时由 beforeunload 拦下，
+// 真正的确认框是页面内的浮层（见 settings.html 的 #confirm-overlay），不弹系统对话框。
+// 轮询代理的 Key 由它自己的「启动 / 停止」按钮即时保存，所以单独记一份，避免把 API 那几项也算成已保存
+const dirtyFlags = { api: false, relay: false, prompt: false };
+function refreshDirty() {
+  $('api-dirty').classList.toggle('show', dirtyFlags.api || dirtyFlags.relay);
+  $('prompt-dirty').classList.toggle('show', dirtyFlags.prompt);
+}
+function markDirty(key) {
+  if (dirtyFlags[key]) return;
+  dirtyFlags[key] = true;
+  refreshDirty();
+}
+function clearDirty(key) {
+  if (!dirtyFlags[key]) return;
+  dirtyFlags[key] = false;
+  refreshDirty();
+}
+const hasUnsaved = () => dirtyFlags.api || dirtyFlags.relay || dirtyFlags.prompt;
+
+// 逐控件绑定；加载时直接给 value 赋值不会触发事件，不会误报
+const API_FIELDS = ['api_url', 'api_key', 'model', 'temperature', 'max_tokens', 'vision'];
+const PROMPT_FIELDS = ['prompt_prefix', 'prompt_style', 'memory_index', 'memory_index_chat'];
+for (const id of API_FIELDS) {
+  for (const evt of ['input', 'change']) $(id).addEventListener(evt, () => markDirty('api'));
+}
+for (const id of PROMPT_FIELDS) {
+  for (const evt of ['input', 'change']) $(id).addEventListener(evt, () => markDirty('prompt'));
+}
+$('llm_relay_keys').addEventListener('input', () => markDirty('relay'));
+
+// ---------- 关窗前的未保存确认 ----------
+// beforeunload 里只负责"拦住"，浮层延到下一帧再显示——关闭被拦下后窗口还在，浮层才看得见
+let allowUnload = false; // 用户确认过"放弃修改"：之后再关窗口就直接放行
+const confirmOverlay = $('confirm-overlay');
+function hideConfirm() {
+  confirmOverlay.classList.add('hidden');
+}
+$('confirm-cancel').addEventListener('click', hideConfirm);
+$('confirm-ok').addEventListener('click', () => {
+  allowUnload = true;
+  hideConfirm();
+  window.close();
+});
+// 点遮罩本身 = 继续编辑（点浮层内部不算）；mousedown/mouseup 都落在遮罩上才判定，避免拖选文字误关
+let overlayDownOnSelf = false;
+confirmOverlay.addEventListener('mousedown', (e) => {
+  overlayDownOnSelf = e.target === confirmOverlay;
+});
+confirmOverlay.addEventListener('mouseup', (e) => {
+  if (overlayDownOnSelf && e.target === confirmOverlay) hideConfirm();
+  overlayDownOnSelf = false;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !confirmOverlay.classList.contains('hidden')) hideConfirm();
+});
+window.addEventListener('beforeunload', (e) => {
+  if (allowUnload || !hasUnsaved()) return;
+  e.preventDefault();
+  e.returnValue = ''; // Electron：返回值不是 undefined 就取消关闭
+  if (!confirmOverlay.classList.contains('hidden')) return;
+  setTimeout(() => confirmOverlay.classList.remove('hidden'), 0);
+});
 
 // 中转当前是否真的在跑（来自后端状态，不是 textarea 里有没有字）
 let relayRunning = false;
@@ -90,6 +157,7 @@ $('relay-toggle-btn').addEventListener('click', async () => {
     // 只保存 llmRelayKeys 这一个字段，不影响 API Base URL / Key / 模型名等其它设置
     const result = await window.petAPI.saveApiConfig({ llmRelayKeys: wantStop ? [] : keysList });
     applyRelayStatus(result.relayStatus);
+    clearDirty('relay');
     setMsg('msg-relay', relayRunning ? '中转已启动' : '中转已停止', 'ok');
   } catch (err) {
     setMsg('msg-relay', '操作失败：' + errText(err), 'err');
@@ -223,16 +291,11 @@ for (const [mode, f] of Object.entries(MEMORY_FIELDS)) {
   });
 }
 
-$('save-btn').addEventListener('click', async () => {
-  // 附加要求超限先拦在最前面，别让其它设置存了一半才报错
-  for (const f of Object.values(MEMORY_FIELDS)) {
-    if (f.loaded && normalizeMemory($(f.input).value).length > f.loaded.maxChars) {
-      setMsg(f.msg, f.label + '超过 ' + f.loaded.maxChars + ' 字上限，请删减后再保存', 'err');
-      return;
-    }
-    setMsg(f.msg, '');
-  }
-  setStatus('保存中…', '');
+// ---------- 保存：API 设置（含模型参数）与 Prompt 模板各自一个按钮 ----------
+$('api-save-btn').addEventListener('click', async () => {
+  const btn = $('api-save-btn');
+  btn.disabled = true;
+  setStatus('api-status', '保存中…', '');
   try {
     await window.petAPI.saveApiConfig({
       api_url: $('api_url').value,
@@ -242,6 +305,28 @@ $('save-btn').addEventListener('click', async () => {
       max_tokens: parseInt($('max_tokens').value, 10),
       vision: $('vision').checked,
     });
+    clearDirty('api');
+    setStatus('api-status', '已保存', 'ok');
+  } catch (err) {
+    setStatus('api-status', '保存失败：' + (err && err.message ? err.message : String(err)), 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('prompt-save-btn').addEventListener('click', async () => {
+  // 附加要求超限先拦在最前面，别让前置文本存了一半才报错
+  for (const f of Object.values(MEMORY_FIELDS)) {
+    if (f.loaded && normalizeMemory($(f.input).value).length > f.loaded.maxChars) {
+      setMsg(f.msg, f.label + '超过 ' + f.loaded.maxChars + ' 字上限，请删减后再保存', 'err');
+      return;
+    }
+    setMsg(f.msg, '');
+  }
+  const btn = $('prompt-save-btn');
+  btn.disabled = true;
+  setStatus('prompt-status', '保存中…', '');
+  try {
     await window.petAPI.savePromptConfig({
       prefix: $('prompt_prefix').value,
       styleRef: $('prompt_style').value,
@@ -252,12 +337,15 @@ $('save-btn').addEventListener('click', async () => {
       const cur = normalizeMemory($(f.input).value);
       if (cur !== f.loaded.original) {
         await window.petAPI.saveMemoryIndex(cur, mode);
+        f.loaded.original = cur;
       }
     }
-    // 保存成功：不需要绿色"已保存"文案停留，直接关闭设置窗口
-    window.close();
+    clearDirty('prompt');
+    setStatus('prompt-status', '已保存', 'ok');
   } catch (err) {
-    setStatus('保存失败：' + (err && err.message ? err.message : String(err)), 'err');
+    setStatus('prompt-status', '保存失败：' + (err && err.message ? err.message : String(err)), 'err');
+  } finally {
+    btn.disabled = false;
   }
 });
 

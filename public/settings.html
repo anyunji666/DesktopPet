@@ -68,9 +68,10 @@
   .row2 { display: flex; gap: 10px; }
   .row2 > div { flex: 1; }
   .tip { font-size: 11px; color: #aaa; line-height: 1.6; margin: 4px 0 0; }
-  #save-btn {
-    margin-top: 20px;
-    width: 100%;
+  /* 两块内容各自一个保存按钮（API 设置 / Prompt 模板），各自一份就近状态提示 */
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+  .save-btn {
+    flex: 1;
     padding: 10px;
     border: none;
     border-radius: 8px;
@@ -78,16 +79,53 @@
     color: #fff;
     font-size: 14px;
     cursor: pointer;
+    font-family: inherit;
   }
-  #save-btn:active { background: #426a48; }
-  #status { margin-top: 10px; font-size: 12px; min-height: 16px; }
-  #status.ok { color: #2a8f4e; }
-  #status.err { color: #c93454; }
+  .save-btn:active { background: #426a48; }
+  .save-btn:disabled { opacity: 0.5; cursor: default; }
+  .status { margin-top: 10px; font-size: 12px; min-height: 16px; }
+  .status.ok { color: #2a8f4e; }
+  .status.err { color: #c93454; }
   /* 就近提示：紧贴在触发它的控件说明文字下方，空内容时不占位 */
   .msg { margin: 4px 0 0; font-size: 12px; line-height: 1.5; }
   .msg:empty { display: none; }
   .msg.ok { color: #2a8f4e; }
   .msg.err { color: #c93454; }
+  /* 未保存标记：标题右侧的红点小字，改过但还没保存时显示 */
+  .dirty { display: none; margin-left: 6px; font-size: 11px; font-weight: normal; color: #b4743a; }
+  .dirty.show { display: inline; }
+  /* ---------- 关窗口前的确认浮层（替代系统对话框） ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+  #confirm-dialog {
+    width: min(320px, calc(100vw - 32px));
+    background: #f5f8f1;
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    box-sizing: border-box;
+  }
+  #confirm-msg { font-size: 13px; line-height: 1.6; color: #333; margin-bottom: 14px; }
+  .dialog-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .dialog-btns button {
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  #confirm-cancel { background: #d9e2d1; color: #888; }
+  #confirm-ok { background: #d33; }
   .model-row { display: flex; gap: 8px; }
   .model-row input { flex: 1; }
   .model-row button {
@@ -163,26 +201,7 @@
 </style>
 </head>
 <body>
-  <div class="section-title">📝 Prompt 模板（全局生效，不区分角色）</div>
-
-  <label>用户自定义前置文本</label>
-  <textarea id="prompt_prefix" placeholder="设定AI的前置背景 身份/职务，和 ta 的工作要求。（可用于回复用户发送的元指令，元指令内容需要用括号包裹）"></textarea>
-  <p class="tip">只在故事模式发送（故事对话、小总结、剧情总览）；网聊模式下的聊天、小总结、对话总览都不发送这段前置文本。</p>
-
-  <label>文风参照</label>
-  <textarea id="prompt_style" placeholder="只提示故事模式的正文写法。可填人称规则、段落节奏、文风样本等"></textarea>
-
-  <label>附加要求 · 故事模式</label>
-  <textarea id="memory_index" style="min-height: 90px" placeholder="一行一条&#10;例如：&#10;故事保持轻松日常节奏&#10;战斗场景略写不细描&#10;不要突然跳过时间线"></textarea>
-  <p class="tip"><span id="memory-count">0 / 200</span>　故事模式下所有角色共用。生成小总结时 AI 会自动从元交流中提炼并追加，你也可以在这里增删修改；建议每条 20 字内，总量上限 200 字，超出无法保存。</p>
-  <p class="msg" id="msg-memory"></p>
-
-  <label>附加要求 · 网聊模式</label>
-  <textarea id="memory_index_chat" style="min-height: 90px" placeholder="一行一条&#10;例如：&#10;说话简短一点&#10;多关心我的作息&#10;不要用太多语气词"></textarea>
-  <p class="tip"><span id="memory-count-chat">0 / 200</span>　网聊模式下所有角色共用，和故事模式的附加要求互相独立。规则同上。</p>
-  <p class="msg" id="msg-memory-chat"></p>
-
-  <div class="section-title">⚙ API 设置（全局生效，不区分角色）</div>
+  <div class="section-title">⚙ API 设置（全局生效，不区分角色）<span class="dirty" id="api-dirty">● 未保存</span></div>
   <p class="tip">通用 OpenAI 兼容接口配置，支持任意兼容平台（OpenAI / DeepSeek / 各类中转等）</p>
 
   <label>API Base URL</label>
@@ -232,8 +251,45 @@
   <p class="tip" id="relay-status-tip"></p>
   <p class="msg" id="msg-relay"></p>
 
-  <button id="save-btn">保存</button>
-  <div id="status"></div>
+  <div class="btn-row">
+    <button id="api-save-btn" class="save-btn" type="button">保存 API 设置</button>
+  </div>
+  <div id="api-status" class="status"></div>
+
+  <div class="section-title">📝 Prompt 模板（全局生效，不区分角色）<span class="dirty" id="prompt-dirty">● 未保存</span></div>
+
+  <label>用户自定义前置文本</label>
+  <textarea id="prompt_prefix" placeholder="设定AI的前置背景 身份/职务，和 ta 的工作要求。（可用于回复用户发送的元指令，元指令内容需要用括号包裹）"></textarea>
+  <p class="tip">只在故事模式发送（故事对话、小总结、剧情总览）；网聊模式下的聊天、小总结、对话总览都不发送这段前置文本。</p>
+
+  <label>文风参照</label>
+  <textarea id="prompt_style" placeholder="只提示故事模式的正文写法。可填人称规则、段落节奏、文风样本等"></textarea>
+
+  <label>附加要求 · 故事模式</label>
+  <textarea id="memory_index" style="min-height: 90px" placeholder="一行一条&#10;例如：&#10;故事保持轻松日常节奏&#10;战斗场景略写不细描&#10;不要突然跳过时间线"></textarea>
+  <p class="tip"><span id="memory-count">0 / 200</span>　故事模式下所有角色共用。生成小总结时 AI 会自动从元交流中提炼并追加，你也可以在这里增删修改；建议每条 20 字内，总量上限 200 字，超出无法保存。</p>
+  <p class="msg" id="msg-memory"></p>
+
+  <label>附加要求 · 网聊模式</label>
+  <textarea id="memory_index_chat" style="min-height: 90px" placeholder="一行一条&#10;例如：&#10;说话简短一点&#10;多关心我的作息&#10;不要用太多语气词"></textarea>
+  <p class="tip"><span id="memory-count-chat">0 / 200</span>　网聊模式下所有角色共用，和故事模式的附加要求互相独立。规则同上。</p>
+  <p class="msg" id="msg-memory-chat"></p>
+
+  <div class="btn-row">
+    <button id="prompt-save-btn" class="save-btn" type="button">保存 Prompt 模板</button>
+  </div>
+  <div id="prompt-status" class="status"></div>
+
+  <!-- 关窗口前的"未保存"确认：页面内浮层，不用系统对话框 -->
+  <div id="confirm-overlay" class="overlay hidden">
+    <div id="confirm-dialog">
+      <div id="confirm-msg">还有没保存的修改，关掉窗口后这些修改会丢失。</div>
+      <div class="dialog-btns">
+        <button id="confirm-cancel" type="button">继续编辑</button>
+        <button id="confirm-ok" type="button">放弃修改并关闭</button>
+      </div>
+    </div>
+  </div>
 
 <script src="settings.js"></script>
 </body>

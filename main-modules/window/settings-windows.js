@@ -142,8 +142,16 @@ function openSettingsWindow() {
     // 首帧渲染被节流，导致内容要等用户点一下（真正的输入事件）才画出来；关掉节流从根源避免
     state.settingsWin.webContents.setBackgroundThrottling(false);
     state.settingsWin.setMenu(null);
-    state.settingsWin.loadURL(`http://127.0.0.1:${state.serverPort}/public/settings.html`);
-    return state.settingsWin;
+    const created = state.settingsWin;
+    // 页面有未保存修改时会拦住关闭（beforeunload），这里只把窗口提到前面，让页面自己的确认浮层能被看到；
+    // 确认框一律不用系统对话框（见 settings.html 的 #confirm-overlay）。不调 preventDefault = 关闭保持被取消
+    created.webContents.on('will-prevent-unload', () => {
+      if (created.isDestroyed()) return;
+      created.show();
+      created.focus();
+    });
+    created.loadURL(`http://127.0.0.1:${state.serverPort}/public/settings.html`);
+    return created;
   });
 }
 
