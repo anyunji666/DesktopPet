@@ -11,9 +11,10 @@ const {
   saveChatImage,
   deleteChatImage,
 } = require('./chat-store');
-const { getApiConfig, buildPromptText } = require('./llm');
+const { getApiConfig, buildPromptText, buildSummaryRepairPrompt } = require('./llm');
 const {
   splitTurnSummary,
+  normalizeSummaryBlock,
   extractStoryTime,
   extractOverview,
 } = require('./history-flatten');
@@ -82,12 +83,21 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
   // 找到图就带上 dataURL 给聊天记录窗口显示，规范化后的标签落档时再补回（见下面的 replyTextForHistory）；找不到图只摘标签
   const imagePick = pickLibraryImage(characterName, rawReplyBody);
   const replyBody = imagePick.text;
-  // 网聊模式不要求摘要块；模型万一还是写了也丢掉，不落档（聊天记录里不出现故事时间标签）
-  const summaryBlock = getChatMode(characterName) === 'chat' ? '' : rawSummaryBlock;
   // 摘要块 / 语气都不该进气泡、聊天记录、IPC 返回值：reply 是摘掉所有语气后的干净正文，气泡 / 返回值 / 落档都用它；
   // replyBody 还带着逐句语气，只给朗读用（TTS 按「」拆出每段自己的语气）
   const replyKeepSpeakers = stripTones(characterName, replyBody); // 去了语气、还带说话者前缀：落档 / 回传给模型用
   const reply = stripSpeakers(replyKeepSpeakers); // 再去掉说话者前缀：气泡 / 聊天记录窗口 / IPC 返回值显示用
+
+  // === 确认摘要（故事模式） ===
+  // 摘要会被历史压缩和界面时间标签依赖，缺了的轮次在历史里只能发原文、少一行时间提示，是持续性劣化。
+  // 正文已经生成、只是漏了摘要块时，单独补一次（正文不动）；补不到就让这一轮整轮不落盘——
+  // runChatTurn 抛错，chat-send 按失败解锁并撤销临时气泡，用户输入由前端退回输入框。
+  // 网聊模式不需要摘要块：模型万一还是写了也丢掉（聊天记录里不出现故事时间标签）
+  const chatMode = getChatMode(characterName) === 'chat';
+  let summaryBlock = chatMode ? '' : normalizeSummaryBlock(rawSummaryBlock);
+  if (!chatMode && replyKeepSpeakers && !summaryBlock) {
+    summaryBlock = await repairTurnSummary(characterName, replyKeepSpeakers, history);
+  }
 
   // === 落盘 ===
   // 括号包裹的元指令/元回复不再在落档时过滤：聊天记录、聊天窗口、回填给模型的历史都保留原文。
@@ -129,6 +139,36 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
   // 聊天记录窗口的气泡（committed）仍然是图片 + 摘掉标签的正文。朗读用的 replyBody 已摘掉标签，标签不会被读出来
   const bubbleReply = imagePick.id ? `[img:${imagePick.id}]\n${reply}` : reply;
   return { reply: bubbleReply, committed, startIndex };
+}
+
+// ---------- 缺摘要时的补救 ----------
+// 只补 <story_overview>，正文保持已经生成的样子（重写正文会让内容和用户已经读到的对不上）。
+// 只发一次，不重试：报错或输出不合格就直接抛错，让这一轮不落盘（用户重发即可）。
+// 补的过程仍在 chat-send 的锁内，所以两个窗口的输入框照样是禁用的，不需要另一把锁。
+async function repairTurnSummary(characterName, body, history) {
+  let raw;
+  try {
+    raw = await callLLM(
+      [{ role: 'user', content: buildSummaryRepairPrompt(body, lastStoryTime(history)) }],
+      `补摘要 - ${characterName}`
+    );
+  } catch (err) {
+    throw new Error(`摘要补全失败，这条回复没有保存（${err && err.message ? err.message : String(err)}）`);
+  }
+  const block = normalizeSummaryBlock(raw);
+  if (!block) throw new Error('摘要补全失败，这条回复没有保存（模型没有给出合法的摘要块）');
+  return block;
+}
+
+// 历史里最近一条带故事时间的 AI 回复：只用来在补摘要时交代"上一轮是什么时候"，取不到就返回空串
+function lastStoryTime(history) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (history[i].role === 'assistant') {
+      const t = extractStoryTime(history[i].content);
+      if (t) return t;
+    }
+  }
+  return '';
 }
 
 module.exports = { runChatTurn };

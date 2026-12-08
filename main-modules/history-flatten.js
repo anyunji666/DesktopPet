@@ -26,7 +26,8 @@ function splitTurnSummary(rawReply) {
 // 从 assistant 内容的摘要块里取"故事时间"那一行的内容："故事时间: 2026年9月27日 21:40" → "2026年9月27日 21:40"（冒号中英文都认）。
 // 没有摘要块 / 摘要块里没写故事时间 / 内容为空，都返回空串——调用方据此决定显示不显示。
 // 聊天记录窗口给 AI 气泡打时间标签、故事时间的星期/节日播报（holiday/index.js）共用这一份。
-const STORY_TIME_LINE_RE = /故事时间\s*[:：]\s*(.+)/;
+// 冒号后必须紧跟同一行内的实际内容：避免 "故事时间:" 换行接 "概述: xxx" 时把概述误当成时间
+const STORY_TIME_LINE_RE = /故事时间[^\S\r\n]*[:：][^\S\r\n]*(\S[^\n]*)/;
 function extractStoryTime(content) {
   const { summaryBlock } = splitTurnSummary(content);
   if (!summaryBlock) return '';
@@ -45,6 +46,27 @@ function extractTurnSummary(content) {
     .replace(/^<story_overview>\s*/, '')
     .replace(/\s*<\/story_overview>$/, '')
     .trim();
+}
+
+// 校验并规范化模型输出的摘要块：抽出第一对 <story_overview> 标签（含标签的原文），
+// 要求"故事时间"和"概述"至少有一行有实际内容；不合格（没标签 / 空块 / 两行都空）返回空串。
+// 刻意宽松：故事时间模型经常写不准或判断不了，只要概述这类实质内容在就算成功，不因此判整轮失败。
+// chat-turn.js 用它在落盘前确认摘要是否真的生成成功——缺摘要会让这轮历史退回发原文、界面上也没有时间标签，
+// 所以宁可这一轮不落盘；"补摘要"那次单独请求的结果也用它校验。
+function normalizeSummaryBlock(raw) {
+  const { summaryBlock } = splitTurnSummary(raw);
+  if (!summaryBlock) return '';
+  const inner = summaryBlock
+    .replace(/^<story_overview>\s*/, '')
+    .replace(/\s*<\/story_overview>$/, '')
+    .trim();
+  if (!inner) return '';
+  // 逐行判断：冒号后面必须真的跟着内容，"故事时间:" 换行接 "概述: xxx" 不算故事时间有内容
+  const lines = inner.split(/\r?\n/);
+  const hasTime = lines.some((l) => /故事时间\s*[:：].*\S/.test(l));
+  const hasOverview = lines.some((l) => /概述\s*[:：].*\S/.test(l));
+  if (!hasTime && !hasOverview) return '';
+  return summaryBlock;
 }
 
 // 从 assistant 内容的摘要块里取"概述"（"概述:"之后的全部内容，可多行）。没有摘要块 / 没写概述返回空串。
@@ -379,6 +401,7 @@ function runStillValid(history, plan) {
 
 module.exports = {
   splitTurnSummary,
+  normalizeSummaryBlock,
   extractStoryTime,
   extractTurnSummary,
   extractOverview,
