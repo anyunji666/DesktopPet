@@ -75,7 +75,7 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
 
   // === 调 LLM 并拆解回复 ===
   // 回复末尾会带一个 <story_overview> 摘要块（给历史里较早的轮次替换原文用）；配音语气则写在正文每个「」里面、台词前面
-  // （例：「【嗔怪，语速偏快】你不要过来～」），和摘要块的位置互不影响。
+  // （例：「【用嗔怪、语速偏快的语气说】你不要过来～」），和摘要块的位置互不影响。
   const rawReply = await callLLM(messages, `对话回复 - ${characterName}`);
   const { body: rawReplyBody, summaryBlock: rawSummaryBlock } = splitTurnSummary(rawReply);
   // 图库标签：模型在回复开头写的 [img:类别/图片名] 在这里摘掉（气泡 / 朗读 / 返回值都用摘干净的正文），
