@@ -20,13 +20,21 @@ let remoteBusy = false;
 // 主进程锁当前所处阶段：'summarizing' 等后台压缩小总结 / 'merging' 等后台合并大总结 / 'waiting' 等待回复；没人在等时为 null。
 // 本窗口刚点发送、主进程推送还没到的那一瞬间也当作 'waiting'，推送到了再按真实阶段更新
 let pendingPhase = null;
-const isBusy = () => localSending || remoteBusy;
+// 这个角色正在后台整理小总结 / 大总结（'summarizing' / 'merging'）时为对应阶段，否则 null。
+// 和 remoteBusy 分开：整理期间发送锁是放开的（真发了会排队等整理完），这里只是先把输入框禁掉
+let compactingPhase = null;
+const isBusy = () => localSending || remoteBusy || !!compactingPhase;
 // 给喝水提醒用：正在等回复（含等后台整理总结）/ 正在语音输入时，提醒先不插话
 export const isChatBusy = () => isBusy();
 export const isVoiceInputActive = () => voiceState !== 'idle';
 
-// 各阶段给人看的提示：气泡 / 输入框 placeholder
-const currentPhase = () => (pendingPhase === 'summarizing' || pendingPhase === 'merging' ? pendingPhase : 'waiting');
+// 各阶段给人看的提示：气泡 / 输入框 placeholder。
+// 等回复优先（那把锁是全局的），没有在等回复时才看后台整理阶段
+const currentPhase = () => {
+  if (pendingPhase === 'summarizing' || pendingPhase === 'merging') return pendingPhase;
+  if (compactingPhase) return compactingPhase;
+  return 'waiting';
+};
 const phaseBubble = () => phaseHint(currentPhase(), true);
 const phasePlaceholder = () => phaseHint(currentPhase(), false);
 // AI 回复气泡的显示时长
@@ -70,6 +78,7 @@ function resetChatBoxTimer() {
 export function showChatBox() {
   chatBox.classList.add('show');
   applyBusyUI();
+  refreshCompaction(); // 每次呼出输入框顺手对齐一次后台整理状态，重载过页面也不会漏掉
   if (chatInput.disabled) {
     resetChatBoxTimer(); // 正在等回复：输入框用不了、也拿不到焦点，靠倒计时自动收起
   } else {
@@ -80,6 +89,19 @@ export function hideChatBox() {
   clearTimeout(chatBoxTimer);
   chatBox.classList.remove('show');
   chatInput.blur();
+}
+
+// 查一次这个角色是不是正在后台整理小总结 / 大总结（主进程压缩开始 / 结束都会推送，这里只补"刚加载/刚呼出"的漏网情况）
+function refreshCompaction() {
+  if (!state.characterName) return;
+  window.petAPI
+    .getCompaction(state.characterName)
+    .then((p) => {
+      const stage = p && p.stage;
+      compactingPhase = stage === 'merging' ? 'merging' : stage === 'summarizing' ? 'summarizing' : null;
+      applyBusyUI();
+    })
+    .catch(() => {});
 }
 
 // 等回复期间：输入框和🎙禁用，placeholder 提示原因；回复/报错后恢复。所有"能不能输入"都从这里统一决定
@@ -297,6 +319,12 @@ window.petAPI.onChatPendingChanged((pending) => {
     if (!localSending) hideChatBox(); // 别的窗口发起的，跟自己发送时一样把输入框收起来
     if (localSending) showPendingBubble(); // 自己发的：阶段变了（整理 -> 等回复）同步刷新气泡文字
   }
+  applyBusyUI();
+});
+// 后台整理小总结 / 大总结：这期间输入框和🎙禁用，placeholder 提示"正在整理…"
+window.petAPI.onCompactionChanged((p) => {
+  const stage = p && p.character === state.characterName ? p.stage : null;
+  compactingPhase = stage === 'merging' ? 'merging' : stage === 'summarizing' ? 'summarizing' : null;
   applyBusyUI();
 });
 // 刚加载时可能已经有一条在等回复（比如渲染进程被重载过），查一次对齐状态

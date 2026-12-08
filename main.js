@@ -33,7 +33,7 @@ const { constrainMove, constrainResize, isCenterVisible } = require('./main-modu
 const { requestClickThrough } = require('./main-modules/drag-guard');
 const { beginChat, endChat, getChatPending, assertHistoryEditable, assertGlobalMemoryEditable } = require('./main-modules/chat-lock');
 const { runChatTurn } = require('./main-modules/chat-turn');
-const { startBackgroundCompaction, getCompactionJob } = require('./main-modules/summarizer');
+const { startBackgroundCompaction, getCompactionJob, getCompactionState } = require('./main-modules/summarizer');
 const { exportToFile, importFromFile } = require('./main-modules/chat-transfer');
 const { loadConfig, updateConfig, migrateSecrets } = require('./main-modules/config');
 const { scanCharacters } = require('./main-modules/character');
@@ -60,7 +60,6 @@ const {
   saveStoryOverview,
   clearStoryOverview,
 } = require('./main-modules/chat-store');
-const { getLatestReasoning } = require('./main-modules/reasoning-store');
 const { loadAssetSet, saveInitialAssets, saveStoryAssets, deleteStoryAssets, currentStoryDate } = require('./main-modules/assets');
 const { loadOutfits, saveOutfits, setActiveOutfit } = require('./main-modules/outfits');
 const { recognizeOutfit } = require('./main-modules/outfit-recognize');
@@ -652,6 +651,12 @@ ipcMain.handle('fetch-model-list', (_e, apiUrl, apiKey) => {
 });
 // 窗口刚打开时查一下当前有没有在等回复的对话（之后的变化走 chat-pending-changed 推送）
 ipcMain.handle('get-chat-pending', () => getChatPending());
+// 窗口刚打开时查一下这个角色是不是正在后台整理小总结 / 大总结（之后的变化走 compaction-changed 推送）。
+// 整理期间输入框要禁用，但发送锁是放开的，所以不能复用 get-chat-pending
+ipcMain.handle('get-compaction', (_e, characterName) => {
+  if (!validCharacter(characterName)) return null;
+  return getCompactionState(characterName);
+});
 ipcMain.handle('get-chat-history', (_e, characterName) => {
   if (typeof characterName !== 'string') return [];
   return loadChatHistory(characterName).map((m) => {
@@ -673,12 +678,6 @@ ipcMain.handle('get-chat-history', (_e, characterName) => {
     imageDataURL: pick ? pick.imageDataURL : m.image ? readChatImageDataURL(characterName, m.image) : undefined,
     };
   });
-});
-// 聊天记录窗口打开 / 整页重绘后取一次"最新一条回复的思维链"（不落进聊天记录，单独存在 userData）。
-// 带的是那条回复的 ts，窗口据此只在它确实是最新一条回复时才显示，删掉 / 换了一轮就对不上、不显示
-ipcMain.handle('get-latest-reasoning', (_e, characterName) => {
-  if (!validCharacter(characterName)) return null;
-  return getLatestReasoning(characterName);
 });
 // 聊天记录窗口双击 AI 气泡重听：按消息的 ts 取缓存的回复语音，没有（没调用过 TTS / 老消息）返回 null
 ipcMain.handle('get-chat-voice', (_e, characterName, ts) => {

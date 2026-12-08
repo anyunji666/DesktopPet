@@ -48,10 +48,29 @@
     line-height: 1.6;
   }
   .reply { color: #b5cea8; }
+  /* 思维链：用来核对模型有没有按指令走、有没有偷懒。和回复区分开颜色，
+     默认折叠（推理模型动辄上千字），点标题展开 */
+  .reasoning-head {
+    color: #4fc1ff;
+    font-weight: bold;
+    margin: 14px 0 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .reasoning-head:hover { text-decoration: underline; }
+  .reasoning-body {
+    display: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #c8a2c8;
+  }
+  .reasoning-body.open { display: block; }
 </style>
 </head>
 <body>
-  <div id="content" class="empty">还没有发生过对话，发一条消息之后这里会显示最近两次的请求内容和回复。</div>
+  <div id="content" class="empty">还没有发生过对话，发一条消息之后这里会显示最近两次的请求内容、思维链和回复。</div>
 
 <script>
   const contentEl = document.getElementById('content');
@@ -75,14 +94,32 @@
       const d = new Date(call.ts);
       const time = pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
         pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      // 思维链只有推理模型才返回；普通模型是空串，整段不渲染（不占地方也不误导）
+      const reasoning = typeof call.reasoning === 'string' ? call.reasoning.trim() : '';
+      const reasoningHtml = reasoning
+        ? '<div class="section-title">思维链</div>' +
+          '<div class="reasoning-head" data-reasoning>▸ 展开思考过程</div>' +
+          '<div class="reasoning-body">' + escapeHtml(reasoning) + '</div>'
+        : '';
       return '<div class="call">' +
         '<div class="bar"><span>[' + escapeHtml(call.label || '对话回复') + ']</span><span>' + time + '</span></div>' +
         '<div class="call-body">' +
         '<div class="section-title">发送内容</div>' + escapeHtml(call.requestText) +
+        reasoningHtml +
         '<div class="section-title">LLM回复</div><span class="reply">' + escapeHtml(call.replyText) + '</span>' +
         '</div></div>';
     }).join('');
   }
+
+  // 思维链默认折叠：点标题展开 / 收起（内容太长，全展开会把回复挤到很下面）
+  contentEl.addEventListener('click', (e) => {
+    const head = e.target.closest('[data-reasoning]');
+    if (!head) return;
+    const body = head.nextElementSibling;
+    if (!body) return;
+    const open = body.classList.toggle('open');
+    head.textContent = open ? '▾ 收起思考过程' : '▸ 展开思考过程';
+  });
 
   window.petAPI.getLlmLog().then(render).catch(() => {});
   window.petAPI.onLlmLogUpdated(render);

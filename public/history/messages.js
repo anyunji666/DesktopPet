@@ -93,56 +93,6 @@ function buildMsgEl(role, content, ts, imageDataURL, temp, storyTime) {
   return div;
 }
 
-// 思维链区块：插在最新一条 AI 气泡前面，默认折叠，点标题展开 / 收起。
-// 只有推理模型才产生思维链，普通模型没有这段内容，所以"支持就显示、不支持就没有"。
-// 思维链不进聊天记录（chat-history 里没有这个字段），单独存在 userData/latest-reasoning.json，
-// 只保留最新一条，所以任何时候最多只有一条回复前面有这张卡片
-function buildReasoningEl(reasoning) {
-  const wrap = document.createElement('div');
-  wrap.className = 'msg-reasoning';
-
-  const head = document.createElement('button');
-  head.type = 'button';
-  head.className = 'msg-reasoning-head';
-  head.title = '点击展开思考过程';
-  const label = document.createElement('span');
-  label.textContent = '思考过程';
-  const caret = document.createElement('span');
-  caret.className = 'msg-reasoning-caret';
-  caret.textContent = '▸';
-  head.appendChild(caret);
-  head.appendChild(label);
-
-  const body = document.createElement('div');
-  body.className = 'msg-reasoning-body';
-  body.textContent = reasoning;
-
-  head.addEventListener('click', () => {
-    const open = wrap.classList.toggle('open');
-    caret.textContent = open ? '▾' : '▸';
-    head.title = open ? '点击收起思考过程' : '点击展开思考过程';
-  });
-
-  wrap.appendChild(head);
-  wrap.appendChild(body);
-  return wrap;
-}
-
-// 把思维链挂到"最新一条 AI 回复"前面。先把之前那条摘掉——只显示最新回复的思维链。
-// record 是 { ts, reasoning }（主进程 latest-reasoning.json 里的那条）或 null；
-// ts 用来确认它确实还挂在最后一条回复上：那条被删了 / 又聊了新一轮，就对不上，不显示。
-// 宽度交给 CSS（.msg-reasoning 直接取 --bubble-max，和气泡最大宽度同一个值），这里不用量
-export function attachReasoning(record) {
-  list.querySelectorAll('.msg-reasoning').forEach((el) => el.remove());
-  const reasoning = record && typeof record.reasoning === 'string' ? record.reasoning : '';
-  if (!reasoning.trim()) return;
-  const rows = list.querySelectorAll('.msg.assistant');
-  const last = rows[rows.length - 1];
-  if (!last) return;
-  if (record.ts != null && last.dataset.ts !== String(record.ts)) return;
-  list.insertBefore(buildReasoningEl(reasoning), last);
-}
-
 // rawContent：编辑框用的原文（AI 消息带说话者前缀，气泡显示的 content 已摘掉）；缺省就用 content
 export function appendMsg(role, content, ts, imageDataURL, storyTime, summaryOverview, rawContent) {
   emptyEl.style.display = 'none';
@@ -200,15 +150,12 @@ function ensureFont() {
 }
 
 export async function load() {
-  // 取数据、取思维链、加载字体并行：都好了再渲染，不浪费任何一段时间。
-  // 思维链取不到（没有 / 读盘失败）就当没有，不影响消息本身显示
-  const [history, reasoning] = await Promise.all([
+  // 取数据和加载字体并行：两边都好了再渲染，不浪费任何一段时间
+  const [history] = await Promise.all([
     window.petAPI.getChatHistory(characterName),
-    window.petAPI.getLatestReasoning(characterName).catch(() => null),
     ensureFont(),
   ]);
   renderHistory(history);
-  attachReasoning(reasoning);
 }
 
 // 全量重绘（编辑/删除后调用）；keepScroll 时恢复原滚动位置，避免编辑中间的消息后跳到底部
@@ -216,16 +163,14 @@ export async function load() {
 // 会各自清空、各自追加，同一批消息就显示两遍
 export async function reload(keepScroll = false) {
   const prevScroll = window.scrollY;
-  const [history, reasoning] = await Promise.all([
+  const [history] = await Promise.all([
     window.petAPI.getChatHistory(characterName),
-    window.petAPI.getLatestReasoning(characterName).catch(() => null), // 思维链单独存着，重绘后补回来
     ensureFont(), // 字体已加载过时立即 resolve，不影响重绘速度
   ]);
   stopReplay(); // 整页重绘（删除 / 重新生成等）会让正在重听的那条可能已不存在，先停掉
   list.innerHTML = '';
   view.msgCount = 0;
   renderHistory(history);
-  attachReasoning(reasoning); // 最后一条回复被删了 / 换了一轮时，ts 对不上就不显示
   syncTempBubble(); // 整页重绘会把临时气泡也清掉，正在等回复的话补回去
   if (keepScroll) window.scrollTo(0, prevScroll);
 }

@@ -84,9 +84,9 @@ function stringifyMessagesForLog(messages) {
     .join('\n\n');
 }
 
-function logRecentCall(label, requestText, replyText) {
+function logRecentCall(label, requestText, replyText, reasoning) {
   loadRecentCalls();
-  recentCalls.push({ label, requestText, replyText, ts: Date.now() });
+  recentCalls.push({ label, requestText, replyText, reasoning: reasoning || '', ts: Date.now() });
   if (recentCalls.length > LLM_LOG_KEEP) recentCalls.splice(0, recentCalls.length - LLM_LOG_KEEP);
   saveRecentCalls();
   if (logListener) logListener(getRecentLlmCalls());
@@ -147,8 +147,7 @@ function extractReasoningText(message, choice) {
 // 通用 OpenAI 兼容 /chat/completions 请求。特意放在主进程发起（而不是渲染进程 fetch），
 // 是为了避免 API Key 出现在渲染进程的网络面板/DevTools 里
 // label：这次调用是干嘛的（比如"对话回复 - xxx"/"总结生成 - xxx"），只用来在调试日志里区分，不影响请求本身
-// options.withReasoning：返回 { reply, reasoning } 而不是只返回 reply 字符串（思维链只给聊天记录窗口临时显示，不落盘、不写进调用日志）
-async function callLLM(messages, label = '对话回复', options = {}) {
+async function callLLM(messages, label = '对话回复') {
   const cfg = getApiConfig();
   if (!cfg.api_url) throw new Error('未配置 API Base URL，请先在"⚙ API 设置"里填写');
   if (!cfg.model) throw new Error('未配置模型名称，请先在"⚙ API 设置"里填写');
@@ -206,9 +205,9 @@ async function callLLM(messages, label = '对话回复', options = {}) {
   const choice = data?.choices?.[0];
   const reply = extractReplyText(choice?.message?.content);
   if (!reply) throw new Error('LLM 响应中没有回复内容');
-  logRecentCall(label, stringifyMessagesForLog(messages), reply);
-  // 思维链不进调用日志（日志是落盘的），只有需要时随返回值临时带出去
-  if (options && options.withReasoning) return { reply, reasoning: extractReasoningText(choice?.message, choice) };
+  // 思维链（推理模型才有，普通模型是空串）只记进调用日志，用来人工核对模型有没有按指令走：
+  // 不进聊天记录、不回传给模型、不影响返回值
+  logRecentCall(label, stringifyMessagesForLog(messages), reply, extractReasoningText(choice?.message, choice));
   return reply;
 }
 

@@ -1,7 +1,7 @@
 // ---------------- 底部输入条：发送文字 / 图片 ----------------
 // 选文件 / 粘贴 -> 压缩 -> 预览，随下一条消息一起发出。语音输入见 voice-input.js。
 import { characterName, chatInput, micBtn } from './state.js';
-import { lock, pendingPlaceholder, onPendingChange } from './pending.js';
+import { lock, busyPlaceholder, compactingPhase, onPendingChange } from './pending.js';
 import { alertError } from './toast.js';
 
 const sendBtn = document.getElementById('send-btn');
@@ -13,8 +13,9 @@ const imgRemove = document.getElementById('img-remove');
 
 let sending = false; // 本窗口刚点了发送、等主进程回复中（推送还没到时也能立刻拦住重复发送）
 
-// 发送要不要锁：本窗口刚发出 / 任何窗口在等回复都锁（全局一把锁）
-export const isSendLocked = () => sending || !!lock.pending;
+// 发送要不要锁：本窗口刚发出 / 任何窗口在等回复都锁（全局一把锁）；
+// 这个角色正在后台整理小总结 / 大总结时也锁——否则发出去要干等整理完才轮到这一轮
+export const isSendLocked = () => sending || !!lock.pending || !!compactingPhase();
 
 // 把发送锁刷到输入条上：输入框 / 发送 / 🎙 / 📷 禁用，placeholder 提示原因
 export function applyComposerLock() {
@@ -23,7 +24,7 @@ export function applyComposerLock() {
   sendBtn.disabled = sl;
   micBtn.disabled = sl;
   imgBtn.disabled = sl;
-  if (sl) chatInput.placeholder = pendingPlaceholder();
+  if (sl) chatInput.placeholder = busyPlaceholder();
   else chatInput.placeholder = micBtn.classList.contains('recording') ? '正在听，点击⏹停止…' : '想对TA说点什么…';
 }
 onPendingChange(applyComposerLock);

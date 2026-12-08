@@ -91,6 +91,10 @@ contextBridge.exposeInMainWorld('petAPI', {
   // 主进程推送：有一条消息发出去开始等回复 / 回复落盘或报错后解锁（payload 为 null）。
   // 主窗口收到的只有 { character, source }；聊天记录窗口收到完整内容，用来显示"发出即显示"的临时气泡
   onChatPendingChanged: (cb) => ipcRenderer.on('chat-pending-changed', (_e, data) => cb(data)),
+  // 后台整理（小总结 / 大总结）状态：{ character, stage: 'summarizing'|'merging' } 或 null（整理结束）。
+  // 期间输入框禁用；窗口刚打开时用下面的 getCompaction 查一次当前状态
+  onCompactionChanged: (cb) => ipcRenderer.on('compaction-changed', (_e, data) => cb(data)),
+  getCompaction: (characterName) => ipcRenderer.invoke('get-compaction', characterName),
   // 主进程推送（仅聊天记录窗口）：这轮结束了。ok=true 时带上实际落盘的消息 committed 和起始下标 startIndex
   onChatSettled: (cb) => ipcRenderer.on('chat-settled', (_e, data) => cb(data)),
   // 聊天记录窗口的消息编辑 / 添加 / 删除 / 清空
@@ -99,9 +103,6 @@ contextBridge.exposeInMainWorld('petAPI', {
   deleteChatMessage: (characterName, index) => ipcRenderer.invoke('delete-chat-message', characterName, index),
   truncateChatHistory: (characterName, fromIndex) => ipcRenderer.invoke('truncate-chat-history', characterName, fromIndex),
   clearChatHistory: (characterName) => ipcRenderer.invoke('clear-chat-history', characterName),
-  // 最新一条回复的思维链（不落进聊天记录，单独存一份）：返回 { ts, reasoning } 或 null。
-  // 窗口打开 / 整页重绘后取一次，只有 ts 和"最后一条 AI 回复"对得上才显示
-  getLatestReasoning: (characterName) => ipcRenderer.invoke('get-latest-reasoning', characterName),
   exportChatHistory: (characterName) => ipcRenderer.invoke('export-chat-history', characterName),
   importChatHistory: (characterName) => ipcRenderer.invoke('import-chat-history', characterName),
   // 大总结：剧情总览 / 对话总览（聊天记录窗口 ⋯ 菜单里查看 / 手动编辑）：get 返回 { text, coveredUntil(时间戳), coveredLabel(标题里的时间点), maxChars }
