@@ -426,7 +426,8 @@ function buildOverviewPrompt(prevOverview, prevCoveredLabel, items, tooLong = fa
   if (prevOverview) {
     parts.push(overviewHeading(prevCoveredLabel, mode)); // 用户手写的总览可能还没有水位线，标题行里就不带时间
     parts.push(prevOverview);
-    parts.push('——');
+    // 旧总览 和 之后的素材 之间也隔一条 ---（前后留空行，避免上一行被 markdown 当成标题）
+    parts.push('', '---', '');
   }
   for (const it of items) {
     parts.push(`${smallSummaryHeading(it.label, mode)}${it.text}`);
