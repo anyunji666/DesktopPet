@@ -226,12 +226,17 @@ function analyzeHistory(characterName, history, mode = 'story') {
   // 图片消息在文字侧降级成 "[图片:文件名]" 标记；图片本身只在 vision 开启时对"本轮"消息以视觉格式直发，历史图片不重发（省 token）。
   // assistant 存档内容末尾拼着 <story_overview> 摘要块，发原文时只要正文；故事模式把这一轮的故事时间单独成行放在轮首
   // （见下面 rounds.forEach：摘要块不发，模型就看不到"故事走到什么时间"，估算本轮故事时间没有锚点）
+  // 标签单独占一行，正文另起一行并整体缩进两格：正文可能是好几行（换行分段、每句台词前带说话者前缀），
+  // 缩进之后这些行在视觉上都归属上面的"用户: / 你:"，不会和下一轮的"故事时间 · …""用户:"混在同一列；
+  // 空行保持空行（不补缩进，避免行尾空白）。content 为空（只在图片消息理论上会出现）时就只发标签行
   const rawLinesOf = (it) => {
     const { h, prefix } = it;
     const body = h.role === 'assistant' ? splitTurnSummary(h.content).body : h.content;
     const imageTag = h.image ? `[图片:${h.image}]` : '';
     const content = imageTag ? (body ? `${imageTag} ${body}` : imageTag) : body;
-    return [`${prefix}${h.role === 'user' ? '用户' : '你'}: ${content}`];
+    const label = `${prefix}${h.role === 'user' ? '用户' : '你'}:`;
+    if (!content) return [label];
+    return [label, ...String(content).split('\n').map((l) => (l ? `  ${l}` : l))];
   };
 
   rounds.forEach((round, r) => {
@@ -267,33 +272,29 @@ function analyzeHistory(characterName, history, mode = 'story') {
   const pendingCost = rounds.reduce((n, r) => (r.recent ? n : n + r.cost), 0);
 
   // === 第三遍：按时间顺序拼最终文本 ===
-  // 摘要行 和 保留原文的轮次 之间插一条 "——" 分隔线，只插一次——让模型一眼分清"这段是概述，这段是原话"
+  // 每段（大总结 / 一条小总结 / 一轮原文）之间都插一条 "——" 分隔线：概述和原话之间、相邻两轮原文之间都隔开，
+  // 否则上一轮的"你: …"会和下一轮的"故事时间 · …"连成一片，模型不容易看清一段到哪里结束、下一段从哪里开始。
+  // 第一段前面不插（—— 只做分隔，不做开头）
   const lines = [];
   if (overview.text) lines.push(overviewHeading(overview.coveredLabel, mode), overview.text);
   const emittedSummaries = new Set();
-  let sawCompact = false;
-  let sepInserted = false;
+  const pushBlock = (blockLines) => {
+    if (!blockLines.length) return;
+    if (lines.length) lines.push('——');
+    lines.push(...blockLines);
+  };
   for (const it of items) {
     if (it.state === 'merged') continue;
     if (it.state === 'summarized') {
       if (!emittedSummaries.has(it.summary)) {
         emittedSummaries.add(it.summary);
-        lines.push(`${smallSummaryHeading(it.summary.label, mode)}${it.summary.text}`);
+        pushBlock([`${smallSummaryHeading(it.summary.label, mode)}${it.summary.text}`]);
       }
       continue;
     }
     const round = roundOf.get(it);
     if (round.items[round.items.length - 1] !== it) continue; // 一轮的内容挂在最后一条消息的位置输出，保持时间顺序
-    if (round.mode === 'compact') {
-      lines.push(...round.lines);
-      sawCompact = true;
-    } else {
-      if (sawCompact && !sepInserted) {
-        lines.push('——');
-        sepInserted = true;
-      }
-      lines.push(...round.lines);
-    }
+    pushBlock(round.lines);
   }
   return { overview, items, rounds, pendingCost, text: lines.join('\n') };
 }
