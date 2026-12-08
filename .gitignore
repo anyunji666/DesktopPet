@@ -3,6 +3,9 @@ dist/
 *.log
 .DS_Store
 
+# 启动脚本用来判断"依赖是否需要重装"的 package-lock.json 哈希戳（见 start-windows.bat / start-mac-linux.sh）
+.deps-stamp
+
 # 本地调试/开发用，不进公开仓库
 代码组织与重构记录.md
 tools/
