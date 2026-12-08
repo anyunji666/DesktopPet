@@ -95,11 +95,13 @@ exit /b 1
 :launch
 echo 正在启动桌面宠物...
 call npm start
-if errorlevel 1 (
-  echo [错误] 启动失败，上面是详细报错信息。
-  call :alert "启动失败。想看详细报错，请直接双击 start-windows.bat 运行。"
-)
-exit /b 0
+if not errorlevel 1 exit /b 0
+rem 启动失败时 Electron 根本没起来，程序自己的气泡 / 页内提示还不存在，
+rem 不属于"运行时内部报错"，只能用系统弹窗；否则经 vbs 隐藏启动时用户只会看到"双击了没反应"。
+rem 程序跑起来之后的运行期报错仍然走它自己的提示，不会走到这里
+echo [错误] 启动失败，上面是详细报错信息。
+call :alert "启动失败，程序没能起来。想看详细报错，请直接双击 start-windows.bat 运行。"
+exit /b 1
 
 rem === 弹窗询问 Y/N ===
 rem 不能用 set /p：启动宠物.vbs 是用隐藏窗口跑本脚本的，控制台里打字看不见，只会静默卡死。
