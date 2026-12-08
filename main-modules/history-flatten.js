@@ -272,18 +272,19 @@ function analyzeHistory(characterName, history, mode = 'story') {
   const pendingCost = rounds.reduce((n, r) => (r.recent ? n : n + r.cost), 0);
 
   // === 第三遍：按时间顺序拼最终文本 ===
-  // 每段（大总结 / 一条小总结 / 一轮原文）之间都插一条 "---" 分隔线：概述和原话之间、相邻两轮原文之间都隔开，
+  // 每段（大总结 / 一条小总结 / 一轮原文）之间都插一条 "***" 分隔线：概述和原话之间、相邻两轮原文之间都隔开，
   // 否则上一轮的"你: …"会和下一轮的"故事时间 · …"连成一片，模型不容易看清一段到哪里结束、下一段从哪里开始。
-  // 用 ---（不用中文破折号 ——）：正文里本来就有"——"（被打断的话、补充说明），当分隔线会和内容混淆，
-  // 而且和 prompt 里前置文本 / 固定前缀 / 尾部说明那几条 --- 是同一套写法。
-  // 前后各空一行：--- 紧贴着上一行文字时，markdown 会把这行连同 --- 一起当成二级标题（setext heading）。
-  // 第一段前面不插（--- 只做分隔，不做开头）
+  // 分隔符纯粹是给模型看着方便，取 "***" 不取 "---"：这里前后不空行，而 "---" 紧跟上一行文字时会被当成
+  // setext 标题下划线（上一行变二级标题），"***" 无论上下文都只表示分隔线。也不用中文破折号 ——：
+  // 正文里本来就有"——"（被打断的话、补充说明），当分隔线会和内容混淆。
+  // 前后不空行：分隔线自己占一行就够，省 token 也省得把历史撑得稀稀拉拉。
+  // 第一段前面不插（*** 只做分隔，不做开头）
   const lines = [];
   if (overview.text) lines.push(overviewHeading(overview.coveredLabel, mode), overview.text);
   const emittedSummaries = new Set();
   const pushBlock = (blockLines) => {
     if (!blockLines.length) return;
-    if (lines.length) lines.push('', '---', '');
+    if (lines.length) lines.push('***');
     lines.push(...blockLines);
   };
   for (const it of items) {

@@ -553,9 +553,9 @@ function buildPromptText(characterName, history, text) {
     const memoryNote = chat ? '用户的附加要求，需持续遵守' : '用户的长期设定与创作要求，需持续遵守';
     parts.push(`<memory_index>\n<!-- ${memoryNote} -->\n${memoryIndex.trim()}\n</memory_index>`);
   }
-  parts.push('---');
-  // === 可变部分：聊天历史 / 当前时间或节日 / 本轮输入 ===
   // ---- 以上是固定前缀，以下是每轮都会变化的内容 ----
+  // 这里不放 `---`：分隔线只用于标签外的纯文本段之间，两个标签块（`</memory_index>` 与 `<chat_history>`）之间留空行就够
+  // === 可变部分：聊天历史 / 当前时间或节日 / 本轮输入 ===
   if (chatHistoryText.trim()) {
     const historyNote = chat ? '你和用户的历史聊天记录' : '故事/对话 记录';
     parts.push(`<chat_history>\n<!-- ${historyNote} -->\n${chatHistoryText}\n</chat_history>`);
