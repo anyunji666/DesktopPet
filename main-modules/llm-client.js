@@ -109,10 +109,46 @@ function extractReplyText(content) {
   return '';
 }
 
+// 思维链（reasoning）：各家 OpenAI 兼容接口放的位置不一样，常见的有
+// message.reasoning_content（DeepSeek / 硅基流动等）、message.reasoning（OpenRouter 等）、
+// message.thinking（部分中转），也有把它们挂在 choice 上的变体；reasoning_details 则是分段数组。
+// 这些字段只有推理模型才会返回，普通模型压根没有 —— 取不到就返回空串，界面上自然不显示
+function reasoningToString(value) {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) {
+    return value
+      .map((part) => (typeof part === 'string' ? part : part && typeof part.text === 'string' ? part.text : ''))
+      .join('')
+      .trim();
+  }
+  if (value && typeof value === 'object') {
+    if (typeof value.text === 'string') return value.text.trim();
+    if (typeof value.content === 'string') return value.content.trim();
+  }
+  return '';
+}
+
+function extractReasoningText(message, choice) {
+  const candidates = [
+    message && message.reasoning_content,
+    message && message.reasoning,
+    message && message.thinking,
+    message && message.reasoning_details,
+    choice && choice.reasoning_content,
+    choice && choice.reasoning,
+  ];
+  for (const c of candidates) {
+    const text = reasoningToString(c);
+    if (text) return text;
+  }
+  return '';
+}
+
 // 通用 OpenAI 兼容 /chat/completions 请求。特意放在主进程发起（而不是渲染进程 fetch），
 // 是为了避免 API Key 出现在渲染进程的网络面板/DevTools 里
 // label：这次调用是干嘛的（比如"对话回复 - xxx"/"总结生成 - xxx"），只用来在调试日志里区分，不影响请求本身
-async function callLLM(messages, label = '对话回复') {
+// options.withReasoning：返回 { reply, reasoning } 而不是只返回 reply 字符串（思维链只给聊天记录窗口临时显示，不落盘、不写进调用日志）
+async function callLLM(messages, label = '对话回复', options = {}) {
   const cfg = getApiConfig();
   if (!cfg.api_url) throw new Error('未配置 API Base URL，请先在"⚙ API 设置"里填写');
   if (!cfg.model) throw new Error('未配置模型名称，请先在"⚙ API 设置"里填写');
@@ -167,9 +203,12 @@ async function callLLM(messages, label = '对话回复') {
     throw new Error(`HTTP ${resp.status}${msg ? ': ' + msg : ''}`);
   }
   if (!data) throw new Error('LLM 响应不是有效 JSON');
-  const reply = extractReplyText(data?.choices?.[0]?.message?.content);
+  const choice = data?.choices?.[0];
+  const reply = extractReplyText(choice?.message?.content);
   if (!reply) throw new Error('LLM 响应中没有回复内容');
   logRecentCall(label, stringifyMessagesForLog(messages), reply);
+  // 思维链不进调用日志（日志是落盘的），只有需要时随返回值临时带出去
+  if (options && options.withReasoning) return { reply, reasoning: extractReasoningText(choice?.message, choice) };
   return reply;
 }
 

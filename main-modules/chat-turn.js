@@ -18,6 +18,7 @@ const {
   extractOverview,
 } = require('./history-flatten');
 const { callLLM } = require('./llm-client');
+const { saveLatestReasoning } = require('./reasoning-store');
 const { getChatMode } = require('./chat-mode');
 const { pickLibraryImage, withImageTag } = require('./image-library');
 const { speakReply } = require('./tts');
@@ -76,7 +77,9 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
   // === 调 LLM 并拆解回复 ===
   // 回复末尾会带一个 <story_overview> 摘要块（给历史里较早的轮次替换原文用）；配音语气则写在正文每个「」里面、台词前面
   // （例：「【用嗔怪的语气说】你不要过来～」），和摘要块的位置互不影响。
-  const rawReply = await callLLM(messages, `对话回复 - ${characterName}`);
+  // withReasoning：顺便把思维链取回来（推理模型才有，普通模型是空串）。它不进聊天记录存档、不回传给模型，
+  // 只推给聊天记录窗口显示，并单独存一份最新的（latest-reasoning.json）
+  const { reply: rawReply, reasoning } = await callLLM(messages, `对话回复 - ${characterName}`, { withReasoning: true });
   const { body: rawReplyBody, summaryBlock: rawSummaryBlock } = splitTurnSummary(rawReply);
   // 图库标签：模型在回复开头写的 [img:类别/图片名] 在这里摘掉（气泡 / 朗读 / 返回值都用摘干净的正文），
   // 找到图就带上 dataURL 给聊天记录窗口显示，规范化后的标签落档时再补回（见下面的 replyTextForHistory）；找不到图只摘标签
@@ -114,10 +117,15 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
     assistantTs = ts;
     history.push({ role: 'assistant', content: replyContentForHistory, ts });
     // storyTime：摘要块里的故事时间，聊天记录窗口据此在气泡末尾打标签；摘要块没写就是空串
-    committed.push({ role: 'assistant', content: reply, rawContent: replyContentForHistory, imageDataURL: imagePick.imageDataURL, ts, storyTime: extractStoryTime(replyContentForHistory), summaryOverview: extractOverview(replyContentForHistory) });
+    // reasoning：思维链，不写进 history（不进存档、不回传给模型），随 committed 推给聊天记录窗口立即显示，
+    // 另外单独存一份到 latest-reasoning.json（见下面的 saveLatestReasoning），重开窗口还能补回来
+    committed.push({ role: 'assistant', content: reply, rawContent: replyContentForHistory, imageDataURL: imagePick.imageDataURL, ts, storyTime: extractStoryTime(replyContentForHistory), summaryOverview: extractOverview(replyContentForHistory), reasoning });
   }
   saveChatHistory(characterName, history);
   imageHolder.file = null; // 已经写进聊天记录，之后再出任何问题都不能删这张图
+  // 思维链单独存一份（只留最新一条，带这条回复的 ts），聊天记录窗口重开时据此把卡片补回去。
+  // 这轮没有 AI 回复（assistantTs 为 null）就不动已有的那份：最新一条回复还是上一次的
+  if (assistantTs) saveLatestReasoning(characterName, assistantTs, reasoning);
 
   // === 朗读 ===
   // 朗读 AI 回复：不 await——文字气泡照常立即显示，语音合成好了再通过 'play-tts' 推给宠物窗口，同时缓存到这条消息名下。

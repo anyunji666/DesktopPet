@@ -99,6 +99,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   deleteChatMessage: (characterName, index) => ipcRenderer.invoke('delete-chat-message', characterName, index),
   truncateChatHistory: (characterName, fromIndex) => ipcRenderer.invoke('truncate-chat-history', characterName, fromIndex),
   clearChatHistory: (characterName) => ipcRenderer.invoke('clear-chat-history', characterName),
+  // 最新一条回复的思维链（不落进聊天记录，单独存一份）：返回 { ts, reasoning } 或 null。
+  // 窗口打开 / 整页重绘后取一次，只有 ts 和"最后一条 AI 回复"对得上才显示
+  getLatestReasoning: (characterName) => ipcRenderer.invoke('get-latest-reasoning', characterName),
   exportChatHistory: (characterName) => ipcRenderer.invoke('export-chat-history', characterName),
   importChatHistory: (characterName) => ipcRenderer.invoke('import-chat-history', characterName),
   // 大总结：剧情总览 / 对话总览（聊天记录窗口 ⋯ 菜单里查看 / 手动编辑）：get 返回 { text, coveredUntil(时间戳), coveredLabel(标题里的时间点), maxChars }

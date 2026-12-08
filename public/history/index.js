@@ -7,7 +7,7 @@
 import { characterName, view } from './state.js';
 import { alertError } from './toast.js';
 import { setChatPending } from './pending.js';
-import { appendMsg, load, reload } from './messages.js';
+import { appendMsg, attachReasoning, load, reload } from './messages.js';
 import './composer.js';
 import './voice-input.js';
 import './message-actions.js';
@@ -22,6 +22,13 @@ import './header-menu.js';
 // 有消息发出去开始等回复 / 回复落盘或报错后解锁（payload 为 null）
 window.petAPI.onChatPendingChanged((p) => setChatPending(p));
 
+// 这轮回复的思维链（推理模型才有；普通模型没有这个字段）。主进程已把它单独存到磁盘，
+// 这里直接用推送里的这份立即显示，不用再等一次 IPC 往返；返回 null 表示这轮没有
+function reasoningOf(committed) {
+  const hit = (committed || []).find((m) => m && m.role !== 'user' && m.reasoning);
+  return hit ? { ts: hit.ts, reasoning: hit.reasoning } : null;
+}
+
 // 这轮结束：去掉临时气泡；成功的话追加真正落盘的消息（用户消息 + 回复）。
 // 用主进程给的起始下标核对一下自己已渲染的条数，对不上（比如首次加载期间发生的）就整页重读，避免下标错位
 window.petAPI.onChatSettled(async (data) => {
@@ -29,12 +36,12 @@ window.petAPI.onChatSettled(async (data) => {
   setChatPending(null);
   if (!data.ok || !data.committed || !data.committed.length) return;
   if (!view.loaded) {
-    view.reloadAfterLoad = true;
+    view.reloadAfterLoad = true; // 加载完重读时，思维链会从磁盘补回来（落盘早于这次推送）
     return;
   }
   if (view.msgCount !== data.startIndex) {
     try {
-      await reload();
+      await reload(); // 重读会顺带把思维链补上
       window.scrollTo(0, document.body.scrollHeight);
     } catch (err) {
       alertError(err);
@@ -42,6 +49,7 @@ window.petAPI.onChatSettled(async (data) => {
     return;
   }
   for (const m of data.committed) appendMsg(m.role, m.content, m.ts, m.imageDataURL, m.storyTime, m.summaryOverview, m.rawContent);
+  attachReasoning(reasoningOf(data.committed));
 });
 
 // ---------------- 首次加载 ----------------
@@ -54,7 +62,7 @@ load()
     view.loaded = true;
     window.petAPI.notifyHistoryContentReady();
     try {
-      // 首次加载期间已经有对话落盘了：重读一遍，保证列表和磁盘一致
+      // 首次加载期间已经有对话落盘了：重读一遍，保证列表和磁盘一致（思维链由 reload 自己从磁盘补）
       if (view.reloadAfterLoad) await reload();
       // 窗口是在等回复的过程中打开的：补上那条临时气泡、把发送/编辑锁起来（之后的变化靠推送）
       setChatPending(await window.petAPI.getChatPending());
