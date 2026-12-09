@@ -40,25 +40,25 @@
         "name": "手机",
         "quantity": 1,
         "unit": "个",
-        "note": "iPhone16 Pro 黑色"
+        "note": "iPhone18 Pro 勃艮第酒红色"
       },
       {
         "name": "电动摩托车钥匙",
         "quantity": 1,
         "unit": "把",
-        "note": ""
+        "note": "雅迪 摩登光芒II 凯蒂猫款"
       },
       {
         "name": "房间钥匙",
         "quantity": 1,
         "unit": "把",
-        "note": "住城区公寓"
+        "note": "城区公寓"
       },
       {
         "name": "红宝石",
         "quantity": 1,
         "unit": "颗",
-        "note": "很重要的宝石，被做成了吊坠"
+        "note": "被做成了吊坠"
       },
       {
         "name": "身份证",
@@ -126,7 +126,7 @@
         "name": "手机",
         "quantity": 1,
         "unit": "个",
-        "note": "Galaxy S23 Ultra 白色"
+        "note": "Galaxy S26 Ultra 旷宇黑"
       },
       {
         "name": "城区套房钥匙",
@@ -144,7 +144,7 @@
         "name": "车钥匙",
         "quantity": 1,
         "unit": "个",
-        "note": ""
+        "note": "上汽通用凯迪拉克CT5"
       }
     ]
   }
