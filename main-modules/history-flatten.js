@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const { loadSmallSummaries, loadStoryOverview } = require('./chat-store');
 const { COMPACT_TRIGGER_CHARS, SMALL_SUMMARY_TARGET_CHARS, RECENT_RAW_ROUNDS } = require('./summary-config');
 
-// SUMMARY_FOOTER 要求模型在回复末尾输出的摘要块标签（<story_overview>故事时间/概述</story_overview>）。
+// 摘要模块（llm.js 的 buildSummaryFooter）要求模型在回复末尾输出的摘要块标签
+// （<story_overview>故事时间/概述</story_overview>）。
 // 用带闭合标签的正则匹配，而不是简单地"从某个标记切到字符串末尾"——这样即使标签前后顺序有变化
 // （比如摘要块前后夹了别的内容）也能准确截出摘要块本身，不会把别的内容也一起吞进去。
 const STORY_OVERVIEW_RE = /<story_overview>[\s\S]*?<\/story_overview>/;
@@ -79,7 +80,7 @@ function extractOverview(content) {
   return m ? m[1].trim() : '';
 }
 
-// 用"故事时间 / 概述"重新拼出摘要块（格式和 SUMMARY_FOOTER 要求模型输出的一致）。两项都为空返回空串（= 这条消息没有摘要）。
+// 用"故事时间 / 概述"重新拼出摘要块（格式和摘要模块要求模型输出的一致）。两项都为空返回空串（= 这条消息没有摘要）。
 // 空的那一项整行省略，不写"故事时间: "这种空行。
 function buildSummaryBlock(storyTime, overview) {
   const t = (storyTime || '').trim();

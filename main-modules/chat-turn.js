@@ -101,7 +101,7 @@ async function runChatTurnInner(characterName, text, imageDataURL, imageHolder) 
 
   // === 落盘 ===
   // 括号包裹的元指令/元回复不再在落档时过滤：聊天记录、聊天窗口、回填给模型的历史都保留原文。
-  // "括号里的元交流不要总结进摘要"改由每回合摘要块的提示词约束（llm.js 的 SUMMARY_FOOTER）。
+  // "括号里的元交流不要总结进摘要"改由每回合摘要块的提示词约束（llm.js 的 buildSummaryFooter）。
   const userContentForHistory = text;
   // 存档保留说话者前缀：模型看到历史里带前缀，才会继续标注；发过图的话正文前补回规范化的 [img:类别/图片名]，模型下一轮能看到自己发过什么
   const replyTextForHistory = replyKeepSpeakers ? withImageTag(imagePick.id, replyKeepSpeakers) : replyKeepSpeakers;

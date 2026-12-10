@@ -188,7 +188,7 @@ const INPUT_NOTE = `## **用户的输入说明**
 //   · PLAIN —— 没有语气指令（Edge / 不朗读）：不提语气，示例不带【语气】
 //   · TONE  —— 有语气指令（豆包 / MiMo）：要求「」里面、台词前面写一句【语气】，所有带「对话」的例子也都带语气
 // 两版共用同一个 HEAD（buildStoryHead 拼出：公共段 + 按语气二选一的字数条），只有语气相关的条目和示例不同，
-// 改公共规则时不用再同步两份，避免换个服务商行为就不一致；两版后面都接同一个 SUMMARY_FOOTER（摘要模块），
+// 改公共规则时不用再同步两份，避免换个服务商行为就不一致；两版后面都接同一个摘要模块（buildSummaryFooter），
 // 保证提示词里的先后顺序和模型实际输出的顺序一致：正文 → <story_overview> 摘要块。
 // 规则整体是 HEAD（内容 / 字数 / 符号 / 标点）+ TAIL（语气描述 / 格式示例）两段，因为多角色语音时
 // buildSpeakerRule 要插在 TAIL 前面：先让模型学会"这句是谁在说"，再要求"怎么说"；格式示例最后收尾。
@@ -287,7 +287,7 @@ ${who}：「${t2}走吧，路上慢慢说。」
 // ---------- 网聊模式（和角色聊天，不编故事）专用的提示词段落 ----------
 // 网聊模式和故事模式的差别见 chat-mode.js。这里是网聊模式独有的输出规则（分有 / 无语气指令两版，
 // 两版除「语气」相关的内容外保持一致，和故事模式那两版同一个约定），比故事模式精简：
-// 不发"用户的输入说明"，也没有摘要模块（回复末尾不要求 <story_overview>，所以输出规则后面不接 SUMMARY_FOOTER）。
+// 不发"用户的输入说明"，也没有摘要模块（回复末尾不要求 <story_overview>，所以输出规则后面不接 buildSummaryFooter）。
 // 聊天形式（网络通讯、像真人发消息）写在角色卡注释里（见 buildPromptText 的 cardNote），不在这段规则里重复；
 // *星号* 只留给内心想法。朗读仍然只读「」里的台词（见 tts/text-clean.js），所以网聊模式也要求角色说的话用「」包裹。
 const OUTPUT_RULES_CHAT_PLAIN = `## **必须遵守的强制性输出规则**
@@ -337,10 +337,18 @@ function buildCurrentTimeBlock(now = new Date()) {
   return `<current_time>\n<!-- 休息与节假日播报 -->\n${line}\n</current_time>`;
 }
 
-// 摘要块的格式说明：每轮回复的 SUMMARY_FOOTER 和"补摘要"prompt 共用同一份，避免两处格式写法漂移
-const SUMMARY_BLOCK_SPEC = `  - 输出格式：
+// 摘要块"故事时间"那一行有两种写法，只差后半句：
+//   · 历史里能取到真实时间（这一轮注入了带日期的 <recent_story_time>）：要求以它为基准往后估算，
+//     不然模型很容易时间原地踏步或者凭空跳几天
+//   · 故事未开始（开局，没有可参考的历史时间）：没有基准可结合，只交代格式
+const STORY_TIME_LINE_ANCHORED = `  故事时间: <本轮场景结束时故事里的时间，日期部分请写成"YYYY年M月D日"格式，后面可接具体时刻；需要分析故事内容，结合<recent_story_time>中的时刻合理估算>`;
+const STORY_TIME_LINE_FIRST = `  故事时间: <本轮场景结束时故事里的时间，日期部分请写成"YYYY年M月D日"格式，后面可接具体时刻>`;
+
+// 摘要块的格式说明：每轮回复的尾部规则和"补摘要"prompt 共用，两版只换"故事时间"那一行
+function buildSummaryBlockSpec(hasTime) {
+  return `  - 输出格式：
   <story_overview>
-  故事时间: <本轮场景结束时故事里的时间，日期部分请写成"YYYY年M月D日"格式，后面可接具体时刻；需要分析故事内容，结合<recent_story_time>中的故事时间合理估算>
+${hasTime ? STORY_TIME_LINE_ANCHORED : STORY_TIME_LINE_FIRST}
   概述: <按时间顺序列出本轮正文发生的关键事件及其造成的角色实际改变，即关系、处境、认知，平铺直叙，不用比喻；无实质进展则留空，不超150字；不要对括号中的元交流进行总结摘要>
   </story_overview>
   - 摘要示例，仅供格式参考，具体内容需按当轮对话实际生成：
@@ -348,16 +356,19 @@ const SUMMARY_BLOCK_SPEC = `  - 输出格式：
   故事时间: 2026年9月27日 21:40
   概述: 小林以漏水为由深夜造访阿远的公寓，想拖延离开并试探阿远的态度；阿远识破借口，仍配合小林演下去，两人关系从房东房客变为互相试探。
   </story_overview>`;
+}
 
 // 摘要模块：必须放在整个回复的最末尾（解析时先摘掉摘要块，剩下的才是正文）
-const SUMMARY_FOOTER = `- **摘要模块：** 对本轮的正文内容进行一次总结。每次回复必须以摘要块结尾，缺失=不合格
-${SUMMARY_BLOCK_SPEC}`;
+function buildSummaryFooter(hasTime) {
+  return `- **摘要模块：** 对本轮的正文内容进行一次总结。每次回复必须以摘要块结尾，缺失=不合格
+${buildSummaryBlockSpec(hasTime)}`;
+}
 
 // 补摘要用的 prompt：正文已经生成、但末尾没带 <story_overview> 时单独发一次（只发一次，失败直接打回）。
 // 和其它总结任务（buildSmallSummaryPrompt / buildOverviewPrompt）同构：前置词 → 正文 → 输出要求，
 // 明确禁止重写/续写正文（正文已经落定，重写会让内容对不上）。
-// prevStoryTime 是上一轮摘要里的故事时间，包成 <recent_story_time> 给模型当推算基准（和正文 prompt 里的同名标签
-// 对得上，SUMMARY_BLOCK_SPEC 里那句"结合<recent_story_time>"在两处都成立），不附加"怎么推进"的要求；没有就不发。
+// prevStoryTime 是上一轮摘要里的故事时间，包成 <recent_story_time> 给模型当推算基准，摘要格式用"结合标签估算"那版；
+// 没有（开局那一轮补摘要）就不发标签——占位文案会被当成时间线索读——摘要格式换成不结合标签的开局版。
 function buildSummaryRepairPrompt(body, prevStoryTime) {
   const { prefix } = getPromptConfig();
   const parts = [];
@@ -374,7 +385,7 @@ function buildSummaryRepairPrompt(body, prevStoryTime) {
   parts.push('');
   if (prevStoryTime) parts.push(`<recent_story_time>\n${prevStoryTime}\n</recent_story_time>`);
   parts.push('输出要求：');
-  parts.push(SUMMARY_BLOCK_SPEC);
+  parts.push(buildSummaryBlockSpec(!!prevStoryTime));
   return parts.join('\n');
 }
 
@@ -579,11 +590,12 @@ function buildPromptText(characterName, history, text) {
     const historyNote = chat ? '你和用户的历史聊天记录' : '故事/对话 记录';
     parts.push(`<chat_history>\n<!-- ${historyNote} -->\n${chatHistoryText}\n</chat_history>`);
   }
-  // 故事时间的星期 + 国际/中国节日（取自上一轮摘要的"故事时间"，解析不出日期就不发这一段）。
+  // 故事时间的时刻 + 星期 + 国际/中国节日（取自上一轮摘要的"故事时间"，开局没历史或解析不出日期就完全不发这一段）。
+  // 有没有发这一段还要交给尾部规则，决定摘要块的"故事时间"行用哪一版（结合标签估算 / 开局只交代格式）
   // 每轮都会变，所以放在固定前缀之后、紧贴 user_input，不破坏前缀缓存
   // 网聊模式没有故事时间：改发现实的当前时间（星期 + 近期节日）
-  const festivalBlock = chat ? buildCurrentTimeBlock() : buildFestivalBlock(history);
-  if (festivalBlock) parts.push(festivalBlock);
+  const festival = chat ? { text: buildCurrentTimeBlock(), hasTime: false } : buildFestivalBlock(history);
+  if (festival.text) parts.push(festival.text);
   parts.push(`<user_input>\n<!-- 用户本轮最新输入 -->\n${text}\n</user_input>`);
   parts.push('---');
   // === 尾部：输入说明 + 输出规则 ===
@@ -613,7 +625,7 @@ function buildPromptText(characterName, history, text) {
     } else {
       footerParts.push(tone ? OUTPUT_RULES_TONE_EXAMPLE : OUTPUT_RULES_PLAIN_EXAMPLE);
     }
-    footerParts.push(SUMMARY_FOOTER); // 网聊模式不要求每轮摘要块
+    footerParts.push(buildSummaryFooter(festival.hasTime)); // 网聊模式不要求每轮摘要块
   }
   // 各段模板字符串自身以换行收尾（结尾的 `\n`），直接 join 会在段与段之间多出一个空行，
   // 比如"标点示例"和"说话者标注"之间；先削掉首尾空白，让每段紧贴上一段
