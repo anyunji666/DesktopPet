@@ -324,7 +324,7 @@ const OUTPUT_RULES_CHAT_TONE = `## **必须遵守的强制性输出规则**
 - 格式示例：「【用带点无奈的语气说】你终于回复了。」*等了俩小时才回我*「【用温柔关切的语气说】今天玩的还开心吗？」`;
 
 // 网聊模式的"现实日期"播报：只用现实日期算星期 + 近三天内的国际 / 中国节日，内容和排版跟故事模式的
-// <the_festivals_in_the_story> 一致（不含时分——具体几点已经在聊天历史的时间戳里给了，这里只补"今天周几、有没有节日"）。
+// <recent_story_time> 一致（不含时分——具体几点已经在聊天历史的时间戳里给了，这里只补"今天周几、有没有节日"）。
 // 每轮都变，所以和故事模式的节日播报一样放在固定前缀之后、紧贴 <user_input>
 function buildCurrentTimeBlock(now = new Date()) {
   const year = now.getFullYear();
@@ -340,7 +340,7 @@ function buildCurrentTimeBlock(now = new Date()) {
 // 摘要块的格式说明：每轮回复的 SUMMARY_FOOTER 和"补摘要"prompt 共用同一份，避免两处格式写法漂移
 const SUMMARY_BLOCK_SPEC = `  - 输出格式：
   <story_overview>
-  故事时间: <本轮场景结束时故事里的时间，日期部分请写成"YYYY年M月D日"格式，后面可接具体时刻；需要分析故事内容，结合上回历史记录中的故事时间合理估算>
+  故事时间: <本轮场景结束时故事里的时间，日期部分请写成"YYYY年M月D日"格式，后面可接具体时刻；需要分析故事内容，结合<recent_story_time>中的故事时间合理估算>
   概述: <按时间顺序列出本轮正文发生的关键事件及其造成的角色实际改变，即关系、处境、认知，平铺直叙，不用比喻；无实质进展则留空，不超150字；不要对括号中的元交流进行总结摘要>
   </story_overview>
   - 摘要示例，仅供格式参考，具体内容需按当轮对话实际生成：
@@ -356,7 +356,8 @@ ${SUMMARY_BLOCK_SPEC}`;
 // 补摘要用的 prompt：正文已经生成、但末尾没带 <story_overview> 时单独发一次（只发一次，失败直接打回）。
 // 和其它总结任务（buildSmallSummaryPrompt / buildOverviewPrompt）同构：前置词 → 正文 → 输出要求，
 // 明确禁止重写/续写正文（正文已经落定，重写会让内容对不上）。
-// prevStoryTime 是上一轮摘要里的故事时间，只交代这一句给模型当推算基准，不附加"怎么推进"的要求；没有就不发。
+// prevStoryTime 是上一轮摘要里的故事时间，包成 <recent_story_time> 给模型当推算基准（和正文 prompt 里的同名标签
+// 对得上，SUMMARY_BLOCK_SPEC 里那句"结合<recent_story_time>"在两处都成立），不附加"怎么推进"的要求；没有就不发。
 function buildSummaryRepairPrompt(body, prevStoryTime) {
   const { prefix } = getPromptConfig();
   const parts = [];
@@ -371,7 +372,7 @@ function buildSummaryRepairPrompt(body, prevStoryTime) {
   parts.push(String(body || '').trim());
   parts.push('</main_text>');
   parts.push('');
-  if (prevStoryTime) parts.push(`上一轮的故事时间是 ${prevStoryTime}`);
+  if (prevStoryTime) parts.push(`<recent_story_time>\n${prevStoryTime}\n</recent_story_time>`);
   parts.push('输出要求：');
   parts.push(SUMMARY_BLOCK_SPEC);
   return parts.join('\n');

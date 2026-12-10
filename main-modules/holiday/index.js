@@ -1,6 +1,6 @@
-// ---------- 故事时间的星期 / 节日播报 ----------
+// ---------- 故事时间的时刻 / 星期 / 节日播报 ----------
 // 从聊天记录里最后一条 assistant 消息的 <story_overview> 摘要块取出"故事时间"，
-// 算出星期和国际/中国节日，拼成 <the_festivals_in_the_story> 标签，供 llm.js 的 buildPromptText 注入。
+// 算出时刻、星期和国际/中国节日，拼成 <recent_story_time> 标签，供 llm.js 的 buildPromptText 注入。
 // 每轮都用最新历史现算，不落盘、不缓存。取不到或解析不出日期就返回空串（完全不注入）。
 
 const { extractStoryTime } = require('../history-flatten');
