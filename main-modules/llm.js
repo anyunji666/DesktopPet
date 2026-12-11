@@ -179,8 +179,8 @@ function savePromptConfig(patch) {
 // 让模型读完最新输入马上看到"怎么解读它"，比隔着一大段固定说明再回头看更不容易漏看/记混
 const INPUT_NOTE = `## **用户的输入说明**
 
-- 带括号的内容是用户直接对 你 提的要求（元指令），照着执行
-- 不带括号的内容就是用户在扮演他所设置的角色和 你 所扮演的角色互动
+- 带括号的内容是用户直接对你提的要求（元指令），照着执行
+- 不带括号的内容就是用户在扮演他所设置的角色和你所扮演的角色互动
 - 用户单独输入“。。。”等无意义内容，表示用户没有给出他所扮演角色的行为动作，你继续扮演其他角色推进故事`;
 
 // 固定拼在模板末尾的说明段落（不受用户配置影响，硬编码）
@@ -412,7 +412,7 @@ function buildSmallSummaryPrompt(lines, mode = 'story') {
   // [记忆] 段也就没法真的去重（只能靠 appendMemoryLines 的整行子串匹配兜底）。没内容就不发这一段
   const memoryIndex = loadMemoryIndex(mode); // 故事模式 / 网聊模式各读各的附加要求
   if (memoryIndex.trim()) {
-    parts.push(`<memory_index>\n<!-- 之前提炼的用户 附加要求，用于比对新[记忆]项不重复提取 -->\n${memoryIndex.trim()}\n</memory_index>`);
+    parts.push(`<memory_index>\n<!-- 之前提炼的用户的附加要求，用于比对新[记忆]项不重复提取 -->\n${memoryIndex.trim()}\n</memory_index>`);
     parts.push('');
   }
   parts.push('<historical_conversation>');
@@ -422,7 +422,7 @@ function buildSmallSummaryPrompt(lines, mode = 'story') {
   parts.push(
     chat
       ? `<historical_conversation>是用户和你（扮演的角色）的一段聊天记录。需要对聊天进行总结和提取用户的长期要求。`
-      : `<historical_conversation>是用户和你扮演各自角色所创作的一段故事，大部分是故事摘要，个别轮次是原文；带有括号的内容也是用户和你的元交流，不带括号的内容是扮演各自角色的故事。需要对故事进行总结，对元交流提取 设定/要求。`
+      : `<historical_conversation>是用户和你扮演各自角色所创作的一段故事，大部分是故事摘要，个别轮次是原文；带有括号的内容也是用户和你的元交流，不带括号的内容是扮演各自角色的故事。需要对故事进行总结，对元交流提取设定/要求。`
   );
   parts.push('');
   parts.push('请严格按下面的格式输出：');
@@ -436,8 +436,8 @@ function buildSmallSummaryPrompt(lines, mode = 'story') {
   parts.push('[记忆]');
   parts.push(
     chat
-      ? '<只有确实出现了用户提出的值得长期记忆的要求时，才输出[记忆]段；不要和<memory_index>里已有的条目重复；每条新 设定/要求 不超过20字，一条一行，不编号。没有可记的内容就整段省略——不要输出"[记忆]"标记，也不要写"无"或留空行>'
-      : '<只有元交流中确实出现了用户提出的值得长期记忆的 设定/要求 时，才输出[记忆]段；不要和<memory_index>里已有的条目重复；每条新 设定/要求 不超过20字，一条一行，不编号。没有可记的内容就整段省略——不要输出"[记忆]"标记，也不要写"无"或留空行>'
+      ? '<只有确实出现了用户提出的值得长期记忆的要求时，才输出[记忆]段；不要和<memory_index>里已有的条目重复；每条新设定/要求不超过20字，一条一行，不编号。没有可记的内容就整段省略——不要输出"[记忆]"标记，也不要写"无"或留空行>'
+      : '<只有元交流中确实出现了用户提出的值得长期记忆的设定/要求时，才输出[记忆]段；不要和<memory_index>里已有的条目重复；每条新设定/要求不超过20字，一条一行，不编号。没有可记的内容就整段省略——不要输出"[记忆]"标记，也不要写"无"或留空行>'
   );
   parts.push('');
   parts.push('注意：上面 <> 里的文字是输出要求，实际输出时按它把内容写出来，不要带 <> 本身。');
@@ -560,8 +560,8 @@ function buildPromptText(characterName, history, text) {
   // 用户没填角色资料就不发这一段
   if (characterCard.trim()) {
     const cardNote = chat
-      ? '请扮演 该角色与用户进行网络通讯，回复的消息内容要符合该角色的个性，像真实的发送语音或文字信息网聊一样。你所扮演的角色和用户是不同时空的存在，无法真正在线下互动。'
-      : '你所 设计/扮演 角色的设定资料';
+      ? '请扮演该角色与用户进行网络通讯，回复的消息内容要符合该角色的个性，像真实的发送语音或文字信息网聊一样。你所扮演的角色和用户是不同时空的存在，无法真正在线下互动。'
+      : '你所设计/扮演的角色的设定资料';
     parts.push(`<character_card>\n<!-- ${cardNote} -->\n${characterCard}\n</character_card>`);
   }
   // === 固定前缀（二）：图库清单 / 穿搭 / 财产 / 记忆索引 ===
@@ -588,7 +588,7 @@ function buildPromptText(characterName, history, text) {
   // 这里不放 `---`：分隔线只用于标签外的纯文本段之间，两个标签块（`</memory_index>` 与 `<chat_history>`）之间留空行就够
   // === 可变部分：聊天历史 / 当前时间或节日 / 本轮输入 ===
   if (chatHistoryText.trim()) {
-    const historyNote = chat ? '你和用户的历史聊天记录' : '故事/对话 记录';
+    const historyNote = chat ? '你和用户的历史聊天记录' : '故事/对话记录';
     parts.push(`<chat_history>\n<!-- ${historyNote} -->\n${chatHistoryText}\n</chat_history>`);
   }
   // 故事时间的时刻 + 星期 + 国际/中国节日（取自上一轮摘要的"故事时间"，开局没历史或解析不出日期就完全不发这一段）。
