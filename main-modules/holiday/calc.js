@@ -111,21 +111,20 @@ function checkHolidays(date) {
   return segments.length > 0 ? segments.join(' ') : null;
 }
 
-// 当天 + 提前 1 天 + 提前 2 天 的节日提示，拼成"[...]"括注；三天都没有节日返回空串。
-// 用方括号而不是圆括号——圆括号在这套提示词约定里是元指令（见 history-flatten.js 的同类注释）。
-// 不同天之间按 当天→1天后→2天后 的顺序、用顿号连接；每句都带具体月日，AI 能自己分辨是当天还是预告。
+// 当天 + 提前 1 天 + 提前 2 天 的节日提示，拼成一行纯文本；三天都没有节日返回空串。
+// 不同天之间按 当天→1天后→2天后 的顺序、用顿号连接；每句都带具体月日，AI 能分辨是当天还是预告。
 function buildHolidaySuffix(date0) {
   const groups = [];
   for (let offset = 0; offset <= 2; offset++) {
     const seg = checkHolidays(addDays(date0, offset));
     if (seg) groups.push(seg);
   }
-  return groups.length > 0 ? `[${groups.join('、')}]` : '';
+  return groups.join('、');
 }
 
 // 拼出完整标签；timeText 解析不出合法公历日期时返回 null。
-// "本月共N天"单独一个括注，给 LLM 兜底——LLM 容易凭感觉编错这个月有几天（编出 2月30日、算错闰年）。
-// 时刻（能解析出来的话）跟在星期后面，新一轮的故事时间以它为基准往后推。
+// 一行一个事实：日期+时刻 / 星期 / 当月天数 / 节日（有节日才注入这一行），每轮以这一刻为基准往后推算。
+// 当月天数单独给出，LLM 凭感觉容易编错（2月30日、闰年）。
 function buildFestivalTag(timeText) {
   const parsed = parseStoryDate(timeText);
   if (!parsed) return null;
@@ -136,8 +135,13 @@ function buildFestivalTag(timeText) {
   const clock = parseStoryClock(timeText);
   const suffix = buildHolidaySuffix(date0);
 
-  const line = `${parsed.year}年${parsed.month}月${parsed.day}日 是 星期${weekday}${clock ? ' ' + clock : ''} [本月共${monthDays}天]`;
-  return `<${TAG_NAME}>\n<!-- 故事历史的最新时间播报，供剧情参考和后续时间估算 -->\n${line}${suffix ? ' ' + suffix : ''}\n</${TAG_NAME}>`;
+  const lines = [
+    `${parsed.year}年${parsed.month}月${parsed.day}日${clock ? ' ' + clock : ''}`,
+    `当日为星期${weekday}`,
+    `当月共${monthDays}天`,
+  ];
+  if (suffix) lines.push(suffix);
+  return `<${TAG_NAME}>\n<!-- 故事历史的最新时间播报，供剧情参考和后续时间估算 -->\n${lines.join('\n')}\n</${TAG_NAME}>`;
 }
 
 module.exports = {

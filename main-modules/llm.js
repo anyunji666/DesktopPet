@@ -333,8 +333,9 @@ function buildCurrentTimeBlock(now = new Date()) {
   const weekday = WEEKDAY_LABELS[now.getDay()];
   const monthDays = daysInMonth(year, month);
   const holiday = buildHolidaySuffix(new Date(year, month - 1, day));
-  const line = `${year}年${month}月${day}日 是 星期${weekday} [本月共${monthDays}天]${holiday ? ' ' + holiday : ''}`;
-  return `<current_time>\n<!-- 休息与节假日播报 -->\n${line}\n</current_time>`;
+  const lines = [`${year}年${month}月${day}日`, `当日为星期${weekday}`, `当月共${monthDays}天`];
+  if (holiday) lines.push(holiday);
+  return `<current_time>\n<!-- 休息与节假日播报 -->\n${lines.join('\n')}\n</current_time>`;
 }
 
 // 摘要块"故事时间"那一行有两种写法，只差后半句：
